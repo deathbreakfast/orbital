@@ -10,4 +10,13 @@ test.describe("empty-state preview", () => {
     await openComponentPreview(page, "empty-state");
     await expect(page.getByText("Try adjusting your search or filters.")).toBeVisible();
   });
+
+  test("ES-03: dynamic message follows page state", async ({ page }) => {
+    await openComponentPreview(page, "empty-state", "empty-state-dynamic");
+    const section = page.getByTestId("empty-state-dynamic");
+    await expect(section.getByText("No threads on Turnout chart here")).toBeVisible();
+    await section.getByRole("button", { name: "Budget table" }).click();
+    await expect(section.getByText("No threads on Budget table here")).toBeVisible();
+    await expect(section.getByText("Threads you start on it appear here.")).toBeVisible();
+  });
 });
