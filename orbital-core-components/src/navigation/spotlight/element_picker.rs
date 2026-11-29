@@ -23,11 +23,14 @@ struct Hover {
     pickable: bool,
 }
 
+/// Chip text for elements that can't be picked, when `unpickable_label` isn't set.
+const DEFAULT_UNPICKABLE_LABEL: &str = "Can't pick this element";
+
 /// Chip text and pickability for a label callback result.
-fn chip_for(label: Option<String>) -> (String, bool) {
+fn chip_for(label: Option<String>, unpickable: &str) -> (String, bool) {
     match label {
         Some(text) => (text, true),
-        None => ("Can't pick this element".to_string(), false),
+        None => (unpickable.to_string(), false),
     }
 }
 
@@ -74,7 +77,8 @@ fn pick_target(element: &web_sys::Element, selector: &str) -> Option<web_sys::El
 ///
 /// 1. Pass a CSS `selector` for pickable elements, for example `[data-anchor], [id]`. The
 ///    nearest matching ancestor of the pointer target is used.
-/// 2. Return a label from `label`. Return `None` to show the element dimmed as not pickable.
+/// 2. Return a label from `label`. Return `None` to show the element dimmed as not pickable,
+///    with `unpickable_label` as its chip text.
 /// 3. Handle `on_pick` and `on_cancel`; both also set `active` to false.
 ///
 /// # Examples
@@ -110,6 +114,33 @@ fn pick_target(element: &web_sys::Element, selector: &str) -> Option<web_sys::El
 ///     </div>
 /// }
 /// ```
+///
+/// ## Custom unavailable text
+/// Set `unpickable_label` to match your flow's wording. Hover the box without an `id` to see it.
+/// <!-- preview -->
+/// ```rust
+/// use crate::{Button, ElementPicker};
+/// use leptos::prelude::*;
+/// let active = RwSignal::new(false);
+/// view! {
+///     <div data-testid="element-picker-custom-label">
+///         <Button on:click=move |_| active.set(true)>"Discuss an element"</Button>
+///         <div id="discuss-card" data-testid="discuss-card" style="padding: 12px; margin-top: 12px; border: 1px solid var(--orb-color-border-subtle);">
+///             "Turnout chart"
+///         </div>
+///         <div data-testid="discuss-no-anchor" style="padding: 12px; margin-top: 12px; border: 1px solid var(--orb-color-border-subtle);">
+///             "Page footer"
+///         </div>
+///         <ElementPicker
+///             active=active
+///             selector="#discuss-card"
+///             label=Callback::new(|el: web_sys::Element| Some(el.id()))
+///             unpickable_label="Can't discuss this element"
+///             on_pick=Callback::new(|_| ())
+///         />
+///     </div>
+/// }
+/// ```
 #[component_doc(
     category = "Spotlight",
     preview_slug = "element-picker",
@@ -130,8 +161,14 @@ pub fn ElementPicker(
     /// Called on Esc or the Cancel button.
     #[prop(optional)]
     on_cancel: Option<Callback<()>>,
+    /// Chip text for an element that can't be picked. Defaults to "Can't pick this element".
+    #[prop(optional, into)]
+    unpickable_label: Option<String>,
 ) -> impl IntoView {
     inject_style("orbital-element-picker", element_picker_styles());
+
+    let unpickable =
+        StoredValue::new(unpickable_label.unwrap_or_else(|| DEFAULT_UNPICKABLE_LABEL.to_string()));
 
     let hover = RwSignal::new(None::<Hover>);
     let hovered = StoredValue::new_local(None::<web_sys::Element>);
@@ -164,8 +201,9 @@ pub fn ElementPicker(
             let (next, boxed) = match event_element(event.target()) {
                 Some(element) => {
                     let matched = pick_target(&element, &selector_move);
-                    let (text, pickable) =
-                        chip_for(matched.as_ref().and_then(|m| label.run(m.clone())));
+                    let (text, pickable) = unpickable.with_value(|text| {
+                        chip_for(matched.as_ref().and_then(|m| label.run(m.clone())), text)
+                    });
                     let boxed = matched.unwrap_or(element);
                     (
                         Some(Hover {
@@ -282,12 +320,12 @@ pub fn ElementPicker(
 
 #[cfg(test)]
 mod tests {
-    use super::chip_for;
+    use super::{chip_for, DEFAULT_UNPICKABLE_LABEL};
 
     #[test]
     fn labelled_element_is_pickable() {
         assert_eq!(
-            chip_for(Some("Vote panel".into())),
+            chip_for(Some("Vote panel".into()), DEFAULT_UNPICKABLE_LABEL),
             ("Vote panel".to_string(), true)
         );
     }
@@ -295,8 +333,16 @@ mod tests {
     #[test]
     fn unlabelled_element_is_dimmed_with_reason() {
         assert_eq!(
-            chip_for(None),
+            chip_for(None, DEFAULT_UNPICKABLE_LABEL),
             ("Can't pick this element".to_string(), false)
+        );
+    }
+
+    #[test]
+    fn custom_unpickable_text_is_used() {
+        assert_eq!(
+            chip_for(None, "Can't discuss this element"),
+            ("Can't discuss this element".to_string(), false)
         );
     }
 }
