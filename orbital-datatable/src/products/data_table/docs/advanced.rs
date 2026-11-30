@@ -12,6 +12,8 @@ use orbital_macros::component_doc;
 /// - Cross-tab analysis (`PIVOTING`)
 /// - Mobile-friendly card lists (`LIST_VIEW`); call `ListViewConfig::with_breakpoint_px` to show the
 ///   cards only below a table width and the grid above it
+/// - Cards that keep each column's `cell_view` (personas, badges) and carry row buttons through
+///   `ListViewConfig::with_actions_field`
 ///
 /// # Usage
 ///
@@ -196,6 +198,84 @@ use orbital_macros::component_doc;
 ///             columns=vec![
 ///                 DataTableColumnDef::new("name", "Name"),
 ///                 DataTableColumnDef::new("role", "Role"),
+///             ]
+///             items=items
+///         />
+///     </div>
+/// }
+/// ```
+/// ## List view with cell views and row actions
+/// Cards render each column's `cell_view`, so the title can be a `Persona` and fields can be badges.
+/// `with_actions_field` puts that column's buttons in a trailing slot; clicking or pressing Enter on
+/// them doesn't fire `on_row_click`.
+/// <!-- preview -->
+/// ```rust,ignore
+/// use std::collections::HashMap;
+/// use std::sync::Arc;
+/// use crate::{ColumnType, DataTable, DataTableColumnDef, DataTableEvents, DataTableFeatures, DataTableRowModel, ListViewConfig, PagingMode};
+/// use leptos::prelude::*;
+/// use orbital_core_components::{Badge, Button, ButtonAppearance, Persona, PersonaConfig};
+/// use orbital_data::{DataRecord, DataValue};
+/// let items = RwSignal::new(vec![
+///     DataTableRowModel::new(DataRecord::new("1", HashMap::from([
+///         ("name".into(), DataValue::Text("Ada Lovelace".into())),
+///         ("role".into(), DataValue::Text("Engineer".into())),
+///     ]))),
+///     DataTableRowModel::new(DataRecord::new("2", HashMap::from([
+///         ("name".into(), DataValue::Text("Grace Hopper".into())),
+///         ("role".into(), DataValue::Text("Scientist".into())),
+///     ]))),
+/// ]);
+/// let log = RwSignal::new(String::new());
+/// let events = DataTableEvents {
+///     on_row_click: Some(Callback::new(move |(id,)| log.set(format!("row_click:{id}")))),
+///     ..Default::default()
+/// };
+/// let text = |record: &DataRecord, field: &str| {
+///     record.get(field).map(|v| v.display_string()).unwrap_or_default()
+/// };
+/// let name_view = Arc::new(move |record: DataRecord| {
+///     let testid = format!("data-table-list-persona-{}", record.id);
+///     view! {
+///         <div data-testid=testid>
+///             <Persona config=PersonaConfig::named(text(&record, "name")) />
+///         </div>
+///     }
+///     .into_any()
+/// });
+/// let role_view = Arc::new(move |record: DataRecord| {
+///     let testid = format!("data-table-list-role-{}", record.id);
+///     view! { <span data-testid=testid><Badge>{text(&record, "role")}</Badge></span> }.into_any()
+/// });
+/// let actions_view = Arc::new(move |record: DataRecord| {
+///     let id = record.id.clone();
+///     view! {
+///         <Button
+///             appearance=ButtonAppearance::Subtle
+///             attr:data-testid=format!("data-table-list-edit-{}", record.id)
+///             on_click=Callback::new(move |_| log.set(format!("edit:{id}")))
+///         >
+///             "Edit"
+///         </Button>
+///     }
+///     .into_any()
+/// });
+/// view! {
+///     <div data-testid="data-table-list-view-cells-preview">
+///         <div data-testid="data-table-list-view-cells-log">{move || log.get()}</div>
+///         <DataTable
+///             features=DataTableFeatures::LIST_VIEW
+///             list_view=ListViewConfig::new("name")
+///                 .with_secondary_fields(vec!["role".into()])
+///                 .with_actions_field("actions")
+///             paging=PagingMode::None
+///             events=events
+///             columns=vec![
+///                 DataTableColumnDef::new("name", "Name").with_cell_view(name_view),
+///                 DataTableColumnDef::new("role", "Role").with_cell_view(role_view),
+///                 DataTableColumnDef::new("actions", "Actions")
+///                     .with_col_type(ColumnType::Actions)
+///                     .with_cell_view(actions_view),
 ///             ]
 ///             items=items
 ///         />
