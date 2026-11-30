@@ -2,18 +2,16 @@ use leptos::prelude::*;
 use orbital_core_components::{Checkbox, Material, MaterialVariant};
 
 use super::row_interaction::{
-    click_target_is_interactive, key_target_is_descendant, keyboard_activates_row,
+    click_target_is_interactive, key_target_is_interactive, keyboard_activates_row,
 };
-use crate::core::use_data_table_context;
 use crate::engine::format_display;
 use crate::types::DataTableTableState;
 
 /// Card list body for responsive list view layout.
 #[component]
 pub fn DataTableListBody(state: DataTableTableState) -> impl IntoView {
-    let ctx = use_data_table_context();
     let config = state.list_view.get_value().expect("list view config");
-    let row_click_enabled = ctx.events.with_value(|events| {
+    let row_click_enabled = state.events.with_value(|events| {
         events
             .as_ref()
             .and_then(|e| e.on_row_click.as_ref())
@@ -109,19 +107,19 @@ pub fn DataTableListBody(state: DataTableTableState) -> impl IntoView {
                                         if !row_click_enabled || click_target_is_interactive(&ev) {
                                             return;
                                         }
-                                        if let Some(events) = ctx.events.get_value() {
+                                        if let Some(events) = state.events.get_value() {
                                             events.notify_row_click(&row_click_id_click);
                                         }
                                     }
                                     on:keydown=move |ev: leptos::ev::KeyboardEvent| {
                                         if !row_click_enabled
                                             || !keyboard_activates_row(&ev)
-                                            || key_target_is_descendant(&ev)
+                                            || key_target_is_interactive(&ev)
                                         {
                                             return;
                                         }
                                         ev.prevent_default();
-                                        if let Some(events) = ctx.events.get_value() {
+                                        if let Some(events) = state.events.get_value() {
                                             events.notify_row_click(&row_click_id_key);
                                         }
                                     }
