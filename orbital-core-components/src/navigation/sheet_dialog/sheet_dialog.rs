@@ -52,7 +52,7 @@ use super::styles::sheet_dialog_styles;
 /// let drawer_open = RwSignal::new(false);
 /// let assess_open = RwSignal::new(false);
 /// view! {
-///     <div data-testid="sheet-dialog-drawer">
+///     <div data-testid="sheet-dialog-preview">
 ///         <Button on_click=Callback::new(move |_| drawer_open.set(true))>"Open discussion"</Button>
 ///         <OverlayDrawer open=drawer_open position=DrawerPosition::Bottom close_on_esc=true>
 ///             <DrawerHeader>

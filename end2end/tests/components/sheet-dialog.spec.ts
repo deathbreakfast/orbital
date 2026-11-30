@@ -4,9 +4,8 @@ import { expectOverlayMostlyInViewport, setViewportPreset } from "../lib/preview
 
 async function openAssessInDrawer(page: Page) {
   await openComponentPreview(page, "sheet-dialog");
-  await expectPreviewVariants(page, ["sheet-dialog-drawer"]);
   await page
-    .getByTestId("sheet-dialog-drawer")
+    .getByTestId("sheet-dialog-preview")
     .getByRole("button", { name: "Open discussion" })
     .click();
   await expect(page.getByTestId("sheet-dialog-drawer-sheet-root")).toBeVisible();
