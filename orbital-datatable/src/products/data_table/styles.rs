@@ -774,6 +774,13 @@ pub fn data_table_styles() -> &'static str {
     color: var(--orb-color-text-primary);
     overflow-wrap: anywhere;
 }
+
+.orbital-data-table__list-card-actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--orb-space-inline-sm);
+}
 "#
 }
 

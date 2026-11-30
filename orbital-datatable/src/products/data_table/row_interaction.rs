@@ -29,3 +29,20 @@ pub fn click_target_is_interactive(ev: &leptos::ev::MouseEvent) -> bool {
 pub fn keyboard_activates_row(ev: &leptos::ev::KeyboardEvent) -> bool {
     matches!(ev.key().as_str(), "Enter" | " ")
 }
+
+/// Returns true when a key event started on a descendant (a button or checkbox
+/// inside the card) instead of the card itself.
+pub fn key_target_is_descendant(ev: &leptos::ev::KeyboardEvent) -> bool {
+    #[cfg(feature = "hydrate")]
+    {
+        match (ev.target(), ev.current_target()) {
+            (Some(target), Some(current)) => target != current,
+            _ => false,
+        }
+    }
+    #[cfg(not(feature = "hydrate"))]
+    {
+        let _ = ev;
+        false
+    }
+}

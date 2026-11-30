@@ -1,7 +1,9 @@
 use leptos::prelude::*;
 use orbital_core_components::{Checkbox, Material, MaterialVariant};
 
-use super::row_interaction::{click_target_is_interactive, keyboard_activates_row};
+use super::row_interaction::{
+    click_target_is_interactive, key_target_is_descendant, keyboard_activates_row,
+};
 use crate::core::use_data_table_context;
 use crate::engine::format_display;
 use crate::types::DataTableTableState;
@@ -30,6 +32,17 @@ pub fn DataTableListBody(state: DataTableTableState) -> impl IntoView {
             let columns = state.columns.get_value();
             let primary = config.primary_field.clone();
             let secondary = config.secondary_fields.clone();
+            let actions_field = config.actions_field.clone();
+            let primary_view = columns
+                .iter()
+                .find(|c| c.field == primary)
+                .and_then(|c| c.cell_view.clone());
+            let actions_view = actions_field.as_ref().and_then(|field| {
+                columns
+                    .iter()
+                    .find(|c| c.field == *field)
+                    .and_then(|c| c.cell_view.clone())
+            });
 
             view! {
                 <div class="orbital-data-table__list-view" data-testid="data-table-list-view">
@@ -39,28 +52,50 @@ pub fn DataTableListBody(state: DataTableTableState) -> impl IntoView {
                         .map(|row| {
                             let row_id = state.resolve_id(&row);
                             let testid = format!("data-table-list-card-{row_id}");
-                            let title = row
-                                .get(&primary)
-                                .map(|v| v.display_string())
-                                .unwrap_or_default();
+                            let title = match &primary_view {
+                                Some(cell_view) => cell_view(row.record.clone()),
+                                None => row
+                                    .get(&primary)
+                                    .map(|v| v.display_string())
+                                    .unwrap_or_default()
+                                    .into_any(),
+                            };
                             let row_checked = RwSignal::new(false);
                             let id = row_id.clone();
                             Effect::new(move |_| {
                                 row_checked.set(state.selected.with(|s| s.contains(&id)));
                             });
                             let select_id = row_id.clone();
-                            let secondary_cells: Vec<(String, String)> = secondary
+                            let secondary_cells: Vec<(String, AnyView)> = secondary
                                 .iter()
+                                .filter(|field| actions_field.as_ref() != Some(*field))
                                 .filter_map(|field| {
                                     columns.iter().find(|c| c.field == *field).map(|col| {
-                                        let text = row
-                                            .get(field)
-                                            .map(|v| format_display(col, v))
-                                            .unwrap_or_default();
-                                        (col.header_name.clone(), text)
+                                        let value = match &col.cell_view {
+                                            Some(cell_view) => cell_view(row.record.clone()),
+                                            None => row
+                                                .get(field)
+                                                .map(|v| format_display(col, v))
+                                                .unwrap_or_default()
+                                                .into_any(),
+                                        };
+                                        (col.header_name.clone(), value)
                                     })
                                 })
                                 .collect();
+                            let actions = actions_view.as_ref().map(|cell_view| {
+                                let actions_testid = format!("data-table-list-actions-{row_id}");
+                                let actions = cell_view(row.record.clone());
+                                view! {
+                                    <div
+                                        class="orbital-data-table__list-card-actions"
+                                        data-skip-row-click=""
+                                        data-testid=actions_testid
+                                    >
+                                        {actions}
+                                    </div>
+                                }
+                            });
                             let has_secondary_fields = !secondary_cells.is_empty();
                             let row_click_id_click = row_id.clone();
                             let row_click_id_key = row_id.clone();
@@ -79,7 +114,10 @@ pub fn DataTableListBody(state: DataTableTableState) -> impl IntoView {
                                         }
                                     }
                                     on:keydown=move |ev: leptos::ev::KeyboardEvent| {
-                                        if !row_click_enabled || !keyboard_activates_row(&ev) {
+                                        if !row_click_enabled
+                                            || !keyboard_activates_row(&ev)
+                                            || key_target_is_descendant(&ev)
+                                        {
                                             return;
                                         }
                                         ev.prevent_default();
@@ -107,26 +145,27 @@ pub fn DataTableListBody(state: DataTableTableState) -> impl IntoView {
                                             </Show>
                                             <div class="orbital-data-table__list-card-body">
                                                 <div class="orbital-data-table__list-card-title">{title}</div>
-                                                <Show when=move || has_secondary_fields>
+                                                {has_secondary_fields.then(|| view! {
                                                     <div class="orbital-data-table__list-card-fields">
                                                         {secondary_cells
-                                                            .iter()
-                                                            .map(|(header, text)| {
+                                                            .into_iter()
+                                                            .map(|(header, value)| {
                                                                 view! {
                                                                     <div class="orbital-data-table__list-card-field">
                                                                         <span class="orbital-data-table__list-card-label">
-                                                                            {header.clone()}
+                                                                            {header}
                                                                         </span>
-                                                                        <span class="orbital-data-table__list-card-value">
-                                                                            {text.clone()}
-                                                                        </span>
+                                                                        <div class="orbital-data-table__list-card-value">
+                                                                            {value}
+                                                                        </div>
                                                                     </div>
                                                                 }
                                                             })
                                                             .collect_view()}
                                                     </div>
-                                                </Show>
+                                                })}
                                             </div>
+                                            {actions}
                                         </div>
                                     </Material>
                                 </div>
