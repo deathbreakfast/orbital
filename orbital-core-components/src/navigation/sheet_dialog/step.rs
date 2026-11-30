@@ -38,17 +38,6 @@ pub fn SheetStep(
     let id = next_step_id();
     let open_signal = open.signal();
 
-    if let Some(ctx) = ctx {
-        Effect::new(move |_| {
-            if open_signal.get() {
-                ctx.push(id);
-            } else {
-                ctx.remove(id);
-            }
-        });
-        on_cleanup(move || ctx.remove(id));
-    }
-
     let children = StoredValue::new(children);
     let content = move || {
         let testid = data_testid
@@ -67,9 +56,6 @@ pub fn SheetStep(
                     node_ref=root
                     class=move || {
                         let mut parts = vec!["orbital-sheet-step".to_string()];
-                        if ctx.is_some_and(|ctx| !ctx.is_top(id)) {
-                            parts.push("orbital-sheet-step--hidden".to_string());
-                        }
                         if let Some(extra) = class.get().filter(|c| !c.is_empty()) {
                             parts.push(extra);
                         }

@@ -175,7 +175,6 @@ pub fn SheetDialog(
         >
             <div
                 class="orbital-sheet-dialog__root"
-                class:orbital-sheet-dialog__root--hidden=move || ctx.has_open_step()
                 data-testid=move || format!("{}-root", testid())
             >
                 {children()}

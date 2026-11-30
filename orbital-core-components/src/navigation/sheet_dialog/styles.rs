@@ -7,12 +7,10 @@ pub fn sheet_dialog_styles() -> &'static str {
     min-width: 0;
 }
 
-.orbital-sheet-dialog__root--hidden,
-.orbital-sheet-step--hidden {
-    display: none;
-}
-
-.orbital-sheet-dialog__steps:empty {
+/* Steps portal into __steps in the order they open: the root view hides while any
+   step is there, and every step but the newest hides. */
+.orbital-sheet-dialog:has(> .orbital-sheet-dialog__steps > *) > .orbital-sheet-dialog__root,
+.orbital-sheet-dialog__steps > :not(:last-child) {
     display: none;
 }
 
