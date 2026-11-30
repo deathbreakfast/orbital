@@ -1,4 +1,4 @@
-use leptos::prelude::*;
+use leptos::{context::Provider, prelude::*};
 use orbital_macros::component_doc;
 use orbital_style::inject_style;
 
@@ -155,7 +155,6 @@ pub fn SheetDialog(
     inject_style("orbital-sheet-dialog", sheet_dialog_styles());
 
     let ctx = SheetDialogContext::new();
-    provide_context(ctx);
     let testid = move || {
         data_testid
             .get()
@@ -177,7 +176,9 @@ pub fn SheetDialog(
                 class="orbital-sheet-dialog__root"
                 data-testid=move || format!("{}-root", testid())
             >
-                {children()}
+                // Provider gives the children their own owner, so sibling sheets under one
+                // parent don't overwrite each other's context.
+                <Provider value=ctx>{children()}</Provider>
             </div>
             <div class="orbital-sheet-dialog__steps" node_ref=ctx.layer></div>
         </div>
