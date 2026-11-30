@@ -98,7 +98,7 @@ pub fn SheetStep(
                         </h3>
                     </div>
                     <div class="orbital-sheet-step__body" data-testid=format!("{testid}-body")>
-                        {children.with_value(|children| children())}
+                        {children.get_value()()}
                     </div>
                 </div>
             </FocusTrap>
