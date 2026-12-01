@@ -8,6 +8,7 @@ const mobileSpecs = [
   "**/layout-responsive.spec.ts",
   "**/data-table-cursor.spec.ts",
   "**/chip-selector.spec.ts",
+  "**/sheet-dialog.spec.ts",
 ];
 
 export default defineConfig({
