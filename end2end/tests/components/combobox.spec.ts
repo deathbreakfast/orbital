@@ -154,7 +154,7 @@ test.describe("combobox primitive preview", () => {
     const multiInput = multi.locator("input[role='combobox']");
     await multiInput.click();
     await multiInput.press("ArrowDown");
-    await multiInput.press(" ");
+    await multiInput.press("Enter");
     await multiInput.press("Tab");
     await expect(multiInput).toHaveAttribute("aria-expanded", "false");
     await scan("combobox-clearable-multiselect");
