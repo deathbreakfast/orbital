@@ -225,9 +225,9 @@ test.describe("combobox primitive preview", () => {
     const selected = page.locator(".orbital-combobox-option--selected");
     await input.click();
     await input.press("ArrowDown");
-    await input.press(" ");
+    await input.press("Enter");
     await input.press("ArrowDown");
-    await input.press(" ");
+    await input.press("Enter");
     await expect(selected).toHaveCount(2);
 
     await input.press("Escape");
