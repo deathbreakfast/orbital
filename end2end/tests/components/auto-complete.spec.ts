@@ -84,4 +84,26 @@ test.describe("auto-complete primitive preview", () => {
     await input.press("Enter");
     await expect(input).not.toBeFocused();
   });
+
+  test("AC-space: Space types in the input instead of picking", async ({ page }) => {
+    await openComponentPreview(page, "auto-complete");
+    const input = page.getByTestId("auto-complete-preview").locator("input");
+    await input.click();
+    await input.pressSequentially("Gamma R");
+    await expect(input).toHaveValue("Gamma R");
+    await expect(
+      page.locator(".orbital-auto-complete-option:not(.orbital-auto-complete-option--hidden)", { hasText: "Gamma Ray" }),
+    ).toBeVisible();
+    await input.press("ArrowDown");
+    await input.press("Enter");
+    await expect(input).toHaveValue("Gamma Ray");
+  });
+
+  test("AC-space-nomatch: a spaced query with no match keeps the typed text", async ({ page }) => {
+    await openComponentPreview(page, "auto-complete");
+    const input = page.getByTestId("auto-complete-preview").locator("input");
+    await input.click();
+    await input.pressSequentially("zz yy");
+    await expect(input).toHaveValue("zz yy");
+  });
 });

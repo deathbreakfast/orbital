@@ -61,8 +61,36 @@ test.describe("combobox primitive preview", () => {
     const input = page.getByTestId("combobox-multiselect").locator("input[role='combobox']");
     await input.click();
     await input.press("ArrowDown");
-    await input.press(" ");
+    await input.press("Enter");
     await expect(page.locator(".orbital-combobox-option--selected").first()).toBeVisible();
+  });
+
+  test("CB-space: Space types in a multiselect input instead of selecting", async ({ page }) => {
+    await openComponentPreview(page, "combobox");
+    const wrapper = page.getByTestId("combobox-multiselect");
+    await wrapper.scrollIntoViewIfNeeded();
+    const input = wrapper.locator("input[role='combobox']");
+    await input.click();
+    await input.pressSequentially("Dark R");
+    await expect(input).toHaveValue("Dark R");
+    await expect(page.locator(".orbital-combobox-option--selected")).toHaveCount(0);
+    await expect(
+      page.locator(".orbital-combobox-option:not(.orbital-combobox-option--hidden)", { hasText: "Dark Red" }),
+    ).toBeVisible();
+    await input.press("ArrowDown");
+    await input.press("Enter");
+    await expect(page.locator(".orbital-combobox-option--selected")).toHaveCount(1);
+  });
+
+  test("CB-space-nomatch: a spaced query with no match types and selects nothing", async ({ page }) => {
+    await openComponentPreview(page, "combobox");
+    const wrapper = page.getByTestId("combobox-multiselect");
+    await wrapper.scrollIntoViewIfNeeded();
+    const input = wrapper.locator("input[role='combobox']");
+    await input.click();
+    await input.pressSequentially("zz yy");
+    await expect(input).toHaveValue("zz yy");
+    await expect(page.locator(".orbital-combobox-option--selected")).toHaveCount(0);
   });
 
   test("CB-07: field label is associated with combobox input", async ({ page }) => {
@@ -212,14 +240,14 @@ test.describe("combobox primitive preview", () => {
     await expect(selected).toHaveCount(0);
   });
 
-  test("CB-A7: Escape closes the multiselect listbox after Space-select", async ({ page }) => {
+  test("CB-A7: Escape closes the multiselect listbox after Enter-select", async ({ page }) => {
     await openComponentPreview(page, "combobox");
     const wrapper = page.getByTestId("combobox-clearable-multiselect");
     await wrapper.scrollIntoViewIfNeeded();
     const input = wrapper.locator("input[role='combobox']");
     await input.click();
     await input.press("ArrowDown");
-    await input.press(" ");
+    await input.press("Enter");
     await expect(input).toHaveAttribute("aria-expanded", "true");
 
     await input.press("Escape");
