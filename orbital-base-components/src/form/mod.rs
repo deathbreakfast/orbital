@@ -56,8 +56,9 @@ pub use info_label::{BaseInfoLabel, InfoLabelInfo};
 pub use input::{BaseInput, InputRef};
 pub use label::BaseLabel;
 pub use listbox::{
-    get_dropdown_action_from_key, listbox_keyboard_event, use_active_descendant,
-    ActiveDescendantController, BaseListbox, DropdownAction, ListboxInjection,
+    get_dropdown_action_from_key, is_space_typed_in_input, listbox_keyboard_event,
+    use_active_descendant, ActiveDescendantController, BaseListbox, DropdownAction,
+    ListboxInjection,
 };
 pub use numeric_stepper::BaseNumericStepper;
 pub use option_bind::OptionBind;
