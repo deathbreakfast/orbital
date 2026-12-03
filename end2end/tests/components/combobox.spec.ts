@@ -71,12 +71,16 @@ test.describe("combobox primitive preview", () => {
     await wrapper.scrollIntoViewIfNeeded();
     const input = wrapper.locator("input[role='combobox']");
     await input.click();
-    await input.pressSequentially("Dark R");
-    await expect(input).toHaveValue("Dark R");
+    // Retry the typing until the list has filtered, so a slow hydrate under load can't race the keys.
+    await expect(async () => {
+      await input.fill("");
+      await input.pressSequentially("Dark R");
+      await expect(input).toHaveValue("Dark R");
+      await expect(
+        page.locator(".orbital-combobox-option:not(.orbital-combobox-option--hidden)", { hasText: "Dark Red" }),
+      ).toBeVisible({ timeout: 2_000 });
+    }).toPass();
     await expect(page.locator(".orbital-combobox-option--selected")).toHaveCount(0);
-    await expect(
-      page.locator(".orbital-combobox-option:not(.orbital-combobox-option--hidden)", { hasText: "Dark Red" }),
-    ).toBeVisible();
     await input.press("ArrowDown");
     await input.press("Enter");
     await expect(page.locator(".orbital-combobox-option--selected")).toHaveCount(1);

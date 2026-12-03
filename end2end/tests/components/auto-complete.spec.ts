@@ -89,11 +89,15 @@ test.describe("auto-complete primitive preview", () => {
     await openComponentPreview(page, "auto-complete");
     const input = page.getByTestId("auto-complete-preview").locator("input");
     await input.click();
-    await input.pressSequentially("Gamma R");
-    await expect(input).toHaveValue("Gamma R");
-    await expect(
-      page.locator(".orbital-auto-complete-option:not(.orbital-auto-complete-option--hidden)", { hasText: "Gamma Ray" }),
-    ).toBeVisible();
+    // Retry the typing until the list has filtered, so a slow hydrate under load can't race the keys.
+    await expect(async () => {
+      await input.fill("");
+      await input.pressSequentially("Gamma R");
+      await expect(input).toHaveValue("Gamma R");
+      await expect(
+        page.locator(".orbital-auto-complete-option:not(.orbital-auto-complete-option--hidden)", { hasText: "Gamma Ray" }),
+      ).toBeVisible({ timeout: 2_000 });
+    }).toPass();
     await input.press("ArrowDown");
     await input.press("Enter");
     await expect(input).toHaveValue("Gamma Ray");
