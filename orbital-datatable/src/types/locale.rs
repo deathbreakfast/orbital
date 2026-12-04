@@ -37,6 +37,12 @@ pub struct DataTableLocale {
     pub filter_title: String,
     /// Label of the AND/OR selector in the filter panel.
     pub filter_match: String,
+    /// Filter panel button that applies the drafted rules.
+    pub filter_apply: String,
+    /// Filter panel button that clears every filter rule.
+    pub filter_clear: String,
+    /// Filter panel button that adds another rule (multi-filter only).
+    pub filter_add_rule: String,
 }
 
 impl Default for DataTableLocale {
@@ -55,6 +61,9 @@ impl Default for DataTableLocale {
             filter_trigger: "Filters".to_string(),
             filter_title: "Filter rows".to_string(),
             filter_match: "Match".to_string(),
+            filter_apply: "Apply".to_string(),
+            filter_clear: "Clear".to_string(),
+            filter_add_rule: "Add filter".to_string(),
         }
     }
 }
@@ -116,6 +125,14 @@ mod tests {
             locale.format_pagination_range(1, 5, 5, true),
             "1–5 of more than 5"
         );
+    }
+
+    #[test]
+    fn filter_panel_labels_default_to_english() {
+        let locale = DataTableLocale::default();
+        assert_eq!(locale.filter_apply, "Apply");
+        assert_eq!(locale.filter_clear, "Clear");
+        assert_eq!(locale.filter_add_rule, "Add filter");
     }
 
     #[test]

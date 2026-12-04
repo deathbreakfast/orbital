@@ -55,7 +55,8 @@ pub fn markdown_editor_styles() -> &'static str {
     width: 100%;
 }
 
-.orbital-markdown-editor__write .orbital-textarea__textarea {
+/* Outranks the Textarea `rows` rule whatever the stylesheet order. */
+.orbital-markdown-editor .orbital-markdown-editor__write .orbital-textarea__textarea {
     height: var(--orbital-markdown-editor-min-height);
     min-height: var(--orbital-markdown-editor-min-height);
     max-height: var(--orbital-markdown-editor-max-height, 70vh);

@@ -282,7 +282,6 @@ pub fn MarkdownEditor(
 
     let root_ref = NodeRef::<html::Div>::new();
     let write_ref = NodeRef::<html::Div>::new();
-    sync_textarea_attributes(write_ref, rows, aria_label, over_limit);
     let commit = Callback::new(move |edit: TextEdit| commit_edit(write_ref, value, edit));
 
     let height = HeightControl::new(write_ref, auto_grow);
@@ -389,8 +388,11 @@ pub fn MarkdownEditor(
                     appearance=TextareaAppearance {
                         placeholder,
                         disabled,
+                        rows: Signal::from(Some(rows)),
                         ..Default::default()
                     }
+                    aria_label=aria_label
+                    aria_invalid=over_limit
                 />
                 {resizable.then(|| view! { <HeightGrip height=height rows=rows disabled=disabled /> })}
                 <MentionPicker handle=mentions />
@@ -412,30 +414,6 @@ pub fn MarkdownEditor(
             <ImageDialog open=image_open upload=on_upload_image on_insert=on_image />
         </div>
     }
-}
-
-/// Textarea doesn't take these attributes, so set them on its element.
-fn sync_textarea_attributes(
-    write_ref: NodeRef<html::Div>,
-    rows: u32,
-    aria_label: MaybeProp<String>,
-    over_limit: Memo<bool>,
-) {
-    Effect::new(move |_| {
-        let Some(textarea) = write_ref.get().and(textarea_in(write_ref)) else {
-            return;
-        };
-        _ = textarea.set_attribute("rows", &rows.to_string());
-        match aria_label.get() {
-            Some(label) => _ = textarea.set_attribute("aria-label", &label),
-            None => _ = textarea.remove_attribute("aria-label"),
-        }
-        if over_limit.get() {
-            _ = textarea.set_attribute("aria-invalid", "true");
-        } else {
-            _ = textarea.remove_attribute("aria-invalid");
-        }
-    });
 }
 
 /// Write the edit into the textarea and the bound value, then restore its selection.
@@ -501,5 +479,34 @@ mod tests {
         std::thread::spawn(move || drop(owner))
             .join()
             .expect("dropping the owner on another thread must not panic");
+    }
+
+    fn render(view: fn() -> AnyView) -> String {
+        // The workspace test build also enables leptos csr, so Effects need an executor.
+        let _ = any_spawner::Executor::init_futures_executor();
+        Owner::new()
+            .with(|| view! { <OrbitalThemeProvider>{view()}</OrbitalThemeProvider> }.to_html())
+    }
+
+    #[test]
+    fn markdown_editor_ssr_puts_rows_and_label_on_the_textarea() {
+        let html = render(|| {
+            let value = RwSignal::new(String::new());
+            view! { <MarkdownEditor value=value aria_label="Release notes" rows=3 /> }.into_any()
+        });
+        let textarea = &html[html.find("<textarea").expect("textarea in markup")..];
+        let tag = &textarea[..textarea.find('>').expect("textarea tag end")];
+        assert!(tag.contains("rows=\"3\""), "{tag}");
+        assert!(tag.contains("aria-label=\"Release notes\""), "{tag}");
+        assert!(!tag.contains("aria-invalid"), "{tag}");
+    }
+
+    #[test]
+    fn markdown_editor_ssr_marks_text_past_the_limit_invalid() {
+        let html = render(|| {
+            let value = RwSignal::new("too long".to_string());
+            view! { <MarkdownEditor value=value aria_label="Summary" max_chars=3 /> }.into_any()
+        });
+        assert!(html.contains("aria-invalid=\"true\""), "{html}");
     }
 }
