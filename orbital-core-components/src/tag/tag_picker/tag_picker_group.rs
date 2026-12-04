@@ -30,6 +30,9 @@ pub fn TagPickerGroup(
             TagPickerSize::Medium => TagSize::ExtraSmall,
         }
     });
+    // A read-only picker shows its tags without remove buttons.
+    let disabled = tag_picker.disabled;
+    let dismissible = Signal::derive(move || !disabled.get());
     let on_dismiss = {
         let tag_picker = tag_picker.clone();
         move |value: String| {
@@ -39,7 +42,7 @@ pub fn TagPickerGroup(
     };
 
     view! {
-        <TagGroup class=group_class size appearance dismissible=Signal::from(true) on_dismiss=Handler::on(on_dismiss)>
+        <TagGroup class=group_class size appearance dismissible on_dismiss=Handler::on(on_dismiss)>
             {children()}
         </TagGroup>
     }
