@@ -65,7 +65,7 @@ pub fn FocusTrap(
             if let Some(previous) = restore.try_update_value(Option::take).flatten() {
                 previous.apply();
                 if let Some(closed) = epoch.try_get_value() {
-                    let root = scope.and_then(|s| s.get_untracked());
+                    let root = scope.and_then(|s| s.try_get_untracked().flatten());
                     focus::hold_return(previous.take(), root, epoch, closed, focus::RETURN_FRAMES);
                 }
             }
@@ -82,7 +82,7 @@ pub fn FocusTrap(
                     if !disabled && e.code() == "Escape" {
                         on_esc.run(e);
                     } else if e.key() == "Tab" {
-                        if let Some(root) = scope.and_then(|s| s.get_untracked()) {
+                        if let Some(root) = scope.and_then(|s| s.try_get_untracked().flatten()) {
                             focus::wrap_tab(&root, &e);
                         }
                     }
@@ -317,7 +317,8 @@ mod focus {
     /// Waits for `scope` to connect, moves focus in, and parks a `LateFocus` in
     /// `late` when only the surface could be focused. Does nothing once `epoch`
     /// has moved past `opened`, so an overlay that closes before it mounts (or
-    /// while it plays its exit motion) doesn't pull focus back in.
+    /// while it plays its exit motion) doesn't pull focus back in, and stops
+    /// when the overlay is disposed before it mounts.
     pub(super) fn move_in_when_mounted(
         scope: NodeRef<html::Div>,
         late: StoredValue<Option<SendWrapper<LateFocus>>>,
@@ -325,9 +326,10 @@ mod focus {
         opened: u64,
         frame: u8,
     ) {
-        request_animation_frame(move || match scope.get_untracked() {
+        request_animation_frame(move || match scope.try_get_untracked() {
             _ if epoch.try_get_value() != Some(opened) => {}
-            Some(root) if root.is_connected() => {
+            None => {}
+            Some(Some(root)) if root.is_connected() => {
                 if matches!(move_in(&root), Landing::Surface) {
                     if let Some(watch) = LateFocus::watch(&root) {
                         late.try_set_value(Some(SendWrapper::new(watch)));

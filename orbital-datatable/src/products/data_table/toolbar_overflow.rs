@@ -3,6 +3,8 @@ use orbital_base_components::{BaseOverflow, OverflowDirection};
 use orbital_core_components::{Button, ButtonAppearance, Menu, MenuItem, MenuTrigger};
 use orbital_style::inject_style;
 
+use crate::core::use_data_table_context;
+
 const OVERFLOW_STYLES: &str = r#"
 .orbital-overflow {
     display: flex;
@@ -49,6 +51,7 @@ pub fn DataTableToolbarOverflow(
 ) -> impl IntoView {
     inject_style("orbital-data-table-toolbar-overflow", OVERFLOW_STYLES);
 
+    let filter_label = use_data_table_context().locale.get_value().filter_trigger;
     let has_overflow = RwSignal::new(false);
     let items_ref = NodeRef::<html::Div>::new();
 
@@ -87,7 +90,7 @@ pub fn DataTableToolbarOverflow(
                         </Button>
                     </MenuTrigger>
                     {show_filter.then(|| view! {
-                        <MenuItem value="filter".to_string()>"Filters"</MenuItem>
+                        <MenuItem value="filter".to_string()>{filter_label.clone()}</MenuItem>
                     })}
                     {show_columns.then(|| view! {
                         <MenuItem value="columns".to_string()>"Columns"</MenuItem>
