@@ -97,9 +97,9 @@ test.describe("markdown editor preview", () => {
   test("ME-06b: the server markup already names the textarea and sets its rows", async ({ page }) => {
     await openComponentPreview(page, "markdown-editor");
     const html = await (await page.request.get(page.url())).text();
-    expect(html).toMatch(/<textarea[^>]*aria-label="Release notes"/);
+    expect(html).toMatch(/<textarea[^>]*aria-label="Runbook"/);
     const textarea = editor(page).locator("textarea");
-    await expect(textarea).toHaveAttribute("aria-label", "Release notes");
+    await expect(textarea).toHaveAttribute("aria-label", "Runbook");
     await expect(textarea).toHaveAttribute("rows", "6");
   });
 
