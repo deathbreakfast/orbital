@@ -29,6 +29,8 @@ pub(crate) struct TagPickerOptionEntry {
 pub(crate) struct TagPickerInjection {
     pub size: Signal<TagPickerSize>,
     pub(super) multiselect: Signal<bool>,
+    /// Read-only picker: no input, no remove buttons.
+    pub(super) disabled: Signal<bool>,
     pub input_ref: NodeRef<html::Input>,
     pub(super) selected_options: FormBind<Vec<String>>,
     pub options: StoredValue<HashMap<String, TagPickerOptionEntry>>,

@@ -42,27 +42,35 @@ pub fn tag_picker_styles() -> &'static str {
     transform: scaleX(1);
 }
 
+/* The chevron stays centred on the control's height, also when tags wrap onto
+   several lines, as Combobox's does. */
 .orbital-tag-picker-control__aside {
     position: absolute;
     right: var(--orb-space-inline-md);
-    top: 0px;
-    display: grid;
+    top: 0;
+    bottom: 0;
+    display: flex;
     align-items: center;
-    grid-template-rows: minmax(32px, auto) 1fr;
-    grid-template-columns: repeat(2, auto);
-    min-height: 32px;
-    height: 100%;
     cursor: text;
 }
 
-.orbital-tag-picker-control--large,
-.orbital-tag-picker-control--large .orbital-tag-picker-control__aside {
+.orbital-tag-picker-control--large {
     min-height: 40px;
 }
 
-.orbital-tag-picker-control--extra-large,
-.orbital-tag-picker-control--extra-large .orbital-tag-picker-control__aside {
+.orbital-tag-picker-control--extra-large {
     min-height: 44px;
+}
+
+.orbital-tag-picker-control.orbital-tag-picker-control--disabled {
+    border-color: var(--orb-color-border-disabled);
+    border-bottom-color: var(--orb-color-border-disabled);
+    background-color: var(--orb-color-transparent-bg);
+    padding-right: var(--orb-space-inline-md);
+}
+
+.orbital-tag-picker-control--disabled::after {
+    display: none;
 }
 
 .orbital-tag-picker-control__expand-icon {
@@ -72,6 +80,10 @@ pub fn tag_picker_styles() -> &'static str {
     font-size: 16px;
     cursor: pointer;
     box-sizing: border-box;
+}
+
+.orbital-tag-picker-control__expand-icon > svg {
+    display: block;
 }
 
 .orbital-tag-picker-control--large .orbital-tag-picker-control__expand-icon {
@@ -124,6 +136,12 @@ pub fn tag_picker_styles() -> &'static str {
     color: var(--orb-color-text-primary);
     border-radius: var(--orb-radius-md);
     cursor: pointer;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.orbital-tag-picker-option > * {
+    min-width: 0;
 }
 
 .orbital-tag-picker-option[data-activedescendant-focusvisible]::after {
@@ -199,6 +217,43 @@ pub fn tag_picker_styles() -> &'static str {
     min-width: 0;
     white-space: normal;
     overflow-wrap: anywhere;
+}
+
+/* The card holds the status line and the listbox, so the listbox itself drops its
+   own surface. */
+.orbital-tag-picker__panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 160px;
+    max-height: 80vh;
+    padding: var(--orb-space-inline-xs);
+    background-color: var(--orb-color-surface-canvas);
+    outline: 1px solid var(--orb-color-border-transparent);
+    border-radius: var(--orb-radius-md);
+    box-shadow: var(--orb-elev-floating);
+    box-sizing: border-box;
+}
+
+.orbital-tag-picker__panel > .orbital-tag-picker__listbox.orbital-listbox {
+    min-height: 0;
+    max-height: none;
+    padding: 0;
+    background-color: transparent;
+    outline: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.orbital-tag-picker__status {
+    padding: var(--orb-space-block-snudge) var(--orb-space-inline-sm);
+    color: var(--orb-color-text-secondary);
+    font-size: var(--orb-type-size-sm);
+    line-height: var(--orb-type-line-md);
+    font-family: var(--orb-type-family-sans);
+}
+
+.orbital-tag-picker__status:empty {
+    display: none;
 }
 
 .orbital-tag-picker-option-group__label {

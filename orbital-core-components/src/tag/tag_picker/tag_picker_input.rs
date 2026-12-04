@@ -31,6 +31,7 @@ pub fn TagPickerInput(
         on_search: search_slot,
         is_show_listbox,
         listbox_id,
+        disabled,
         ..
     } = tag_picker.clone();
     // Inside a `Field`, take its id so the field label names the input.
@@ -96,6 +97,7 @@ pub fn TagPickerInput(
             aria-label=move || aria_label.get()
             placeholder=move || placeholder.get()
             id=move || field_id.get()
+            disabled=move || disabled.get()
             class=move || {
                 let mut parts = vec!["orbital-tag-picker-input".to_string()];
                 if let Some(extra) = class.get() {
