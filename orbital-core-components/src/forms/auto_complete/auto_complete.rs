@@ -1,7 +1,8 @@
-use leptos::{children::ToChildren, context::Provider, html, prelude::*};
+use leptos::{children::ToChildren, context::Provider, ev, html, prelude::*};
 use orbital_base_components::{
-    listbox_keyboard_event, new_field_id, use_active_descendant, AnchorWidth, AnchoredPanel,
-    AnchoredPositioner, BaseListbox, FormBind, Handler, InputRef, Placement,
+    is_space_typed_in_input, listbox_keyboard_event, new_field_id, use_active_descendant,
+    AnchorWidth, AnchoredPanel, AnchoredPositioner, BaseListbox, FormBind, Handler, InputRef,
+    Placement,
 };
 use orbital_macros::component_doc;
 use orbital_style::inject_style;
@@ -69,6 +70,10 @@ impl AutoCompleteInjection {
 /// - **Strict pick from list, including multiselect** — [`Combobox`](crate::Combobox).
 /// - **Typeahead with free text allowed** — `AutoComplete` (this component).
 ///
+/// # API notes
+///
+/// - Space types a space in the input, so multi-word searches work; Enter selects the highlighted option.
+///
 /// # Best Practices
 ///
 /// ## Do's
@@ -95,6 +100,7 @@ impl AutoCompleteInjection {
 ///         <AutoComplete bind=value appearance=AutoCompleteAppearance::with_placeholder("Search")>
 ///             <AutoCompleteOption value="Alpha".to_string()>"Alpha"</AutoCompleteOption>
 ///             <AutoCompleteOption value="Beta".to_string()>"Beta"</AutoCompleteOption>
+///             <AutoCompleteOption value="Gamma Ray".to_string()>"Gamma Ray"</AutoCompleteOption>
 ///         </AutoComplete>
 ///     </div>
 /// }
@@ -313,7 +319,10 @@ pub fn AutoComplete(
     let on_keydown = {
         let active_descendant_controller = active_descendant_controller.clone();
         let on_select_cb = on_select_cb;
-        move |e| {
+        move |e: ev::KeyboardEvent| {
+            if is_space_typed_in_input(&e) {
+                return;
+            }
             listbox_keyboard_event(
                 e,
                 open_listbox,

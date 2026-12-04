@@ -4,6 +4,7 @@ mod utils;
 
 use leptos::{context::Provider, ev, html, prelude::*};
 use std::sync::Arc;
+use wasm_bindgen::JsCast;
 use web_sys::{HtmlElement, Node};
 
 pub use active_descendant::{use_active_descendant, ActiveDescendantController};
@@ -70,6 +71,18 @@ impl ListboxInjection {
     pub fn trigger(&self) {
         self.0.notify();
     }
+}
+
+/// True for a plain Space keydown whose target is a text `<input>`. A control
+/// with a typeable input returns early on it so multi-word searches work
+/// instead of Space selecting the highlighted option.
+pub fn is_space_typed_in_input(e: &ev::KeyboardEvent) -> bool {
+    e.code() == "Space"
+        && !e.alt_key()
+        && !e.ctrl_key()
+        && !e.meta_key()
+        && e.target()
+            .is_some_and(|t| t.dyn_ref::<web_sys::HtmlInputElement>().is_some())
 }
 
 /// Standard listbox keyboard navigation behavior.
