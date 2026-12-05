@@ -12,6 +12,7 @@ pub mod copy_button;
 pub mod data;
 pub mod diff_view;
 pub mod divider;
+pub mod expandable_content;
 pub mod extensions;
 pub mod feedback;
 pub mod flex;
@@ -65,6 +66,7 @@ pub use data::{
 };
 pub use diff_view::{diff_text, DiffHunk, DiffLayout, DiffLine, DiffLineKind, DiffSpan, DiffView};
 pub use divider::Divider;
+pub use expandable_content::ExpandableContent;
 pub use extensions::ThemeDensityStepper;
 #[cfg(feature = "preview")]
 pub use extensions::ThemePreviewMarker;
@@ -192,6 +194,8 @@ pub use data::{
 pub use diff_view::DIFFVIEW_PREVIEW_REGISTRATION;
 #[cfg(feature = "preview")]
 pub use divider::DIVIDER_PREVIEW_REGISTRATION;
+#[cfg(feature = "preview")]
+pub use expandable_content::EXPANDABLECONTENT_PREVIEW_REGISTRATION;
 #[cfg(feature = "preview")]
 pub use extensions::LOADINGBAR_PREVIEW_REGISTRATION;
 #[cfg(feature = "preview")]
