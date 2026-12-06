@@ -25,6 +25,8 @@ use crate::diff_view::DIFFVIEW_PREVIEW_REGISTRATION;
 #[cfg(feature = "preview")]
 use crate::divider::DIVIDER_PREVIEW_REGISTRATION;
 #[cfg(feature = "preview")]
+use crate::expandable_content::EXPANDABLECONTENT_PREVIEW_REGISTRATION;
+#[cfg(feature = "preview")]
 use crate::extensions::LOADINGBAR_PREVIEW_REGISTRATION;
 #[cfg(feature = "preview")]
 use crate::extensions::THEMEPREVIEWMARKER_PREVIEW_REGISTRATION;
@@ -174,6 +176,7 @@ orbital_macros::preview_registrations! {
     &MARKDOWNVIEW_PREVIEW_REGISTRATION,
     &COPYBUTTON_PREVIEW_REGISTRATION,
     &DIFFVIEW_PREVIEW_REGISTRATION,
+    &EXPANDABLECONTENT_PREVIEW_REGISTRATION,
     &CARD_PREVIEW_REGISTRATION,
     &CARDHEADER_PREVIEW_REGISTRATION,
     &CARDMEDIA_PREVIEW_REGISTRATION,

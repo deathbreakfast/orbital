@@ -1,0 +1,96 @@
+/* ExpandableContent. The body is cut at `--orb-expandable-lines` Body1 lines with a fade
+   into the surface; the toggle under it expands it in place. The height animates between the
+   clamped height and the measured full height (`--orb-expandable-full`, set by the component
+   after mount). Class names match orbital-mock-kit's orb-expandable-content. */
+.orbital-expandable-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--orb-space-block-2xs);
+    min-width: 0;
+}
+
+.orbital-expandable-content__body {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    line-height: var(--orb-type-line-md);
+    max-height: var(--orb-expandable-full, none);
+    transition: max-height var(--orb-motion-duration-md) var(--orb-motion-ease-decelerate);
+}
+
+.orbital-expandable-content__body--clamped {
+    max-height: calc(var(--orb-expandable-lines, 3) * var(--orb-type-line-md));
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--orb-type-line-md)), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--orb-type-line-md)), transparent);
+}
+
+/* Margins on the first and last child would otherwise count against the clamp. */
+.orbital-expandable-content__content > :first-child {
+    margin-top: 0;
+}
+
+.orbital-expandable-content__content > :last-child {
+    margin-bottom: 0;
+}
+
+.orbital-expandable-content__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 24px;
+    padding: 0 2px;
+    margin: 0 -2px;
+    border: none;
+    border-radius: var(--orb-radius-sm);
+    background: none;
+    cursor: pointer;
+    color: var(--orb-color-brand-fg);
+    font: var(--orb-type-weight-semibold) var(--orb-type-size-sm) / var(--orb-type-line-md)
+        var(--orb-type-family-sans);
+}
+
+.orbital-expandable-content__toggle:hover {
+    text-decoration: underline;
+}
+
+.orbital-expandable-content__toggle:focus-visible {
+    outline: var(--orb-stroke-thick, 2px) solid var(--orb-color-border-focus);
+    outline-offset: 2px;
+}
+
+/* Before the first measurement the toggle keeps its space, so long content doesn't shift when
+   it appears; content that fits drops it after mount. */
+.orbital-expandable-content__toggle--pending {
+    visibility: hidden;
+}
+
+.orbital-expandable-content__chevron {
+    display: inline-flex;
+    font-size: 12px;
+    transition: transform var(--orb-motion-duration-md) var(--orb-motion-ease-decelerate);
+}
+
+.orbital-expandable-content__label--less {
+    display: none;
+}
+
+.orbital-expandable-content--expanded .orbital-expandable-content__label--more {
+    display: none;
+}
+
+.orbital-expandable-content--expanded .orbital-expandable-content__label--less {
+    display: inline;
+}
+
+.orbital-expandable-content--expanded .orbital-expandable-content__chevron {
+    transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .orbital-expandable-content__body,
+    .orbital-expandable-content__chevron {
+        transition: none;
+    }
+}
