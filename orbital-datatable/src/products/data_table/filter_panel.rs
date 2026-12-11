@@ -8,6 +8,7 @@ use orbital_core_components::{
 use super::filter_rule_editor::{
     default_operator_for, draft_to_rule, rule_to_draft, DataTableFilterRuleEditor,
 };
+use crate::core::use_data_table_context;
 use crate::engine::operator_to_wire;
 use crate::types::{
     ColumnType, DataTableColumnDef, DataTableFeatures, DataTableFilter, DataTableTableState,
@@ -17,6 +18,8 @@ use crate::types::{
 /// Filter panel trigger + popover UI for structured column filters.
 #[component]
 pub fn DataTableFilterPanel(state: DataTableTableState) -> impl IntoView {
+    let locale = use_data_table_context().locale.get_value();
+    let trigger_label = locale.filter_trigger.clone();
     let multi_filter = state.features.contains(DataTableFeatures::MULTI_FILTER);
     let logic = RwSignal::new(FilterLogic::And);
     let rule_count = RwSignal::new(1usize);
@@ -101,7 +104,7 @@ pub fn DataTableFilterPanel(state: DataTableTableState) -> impl IntoView {
                     appearance=ButtonAppearance::Subtle
                     attr:data-testid="data-table-filter-panel-trigger"
                 >
-                    "Filters"
+                    {trigger_label}
                 </Button>
             </PopoverTrigger>
             <DataTableFilterPanelContent
@@ -144,6 +147,9 @@ fn DataTableFilterPanelContent(
     collect_rules: impl Fn() -> Vec<crate::types::FilterRule> + Clone + Send + Sync + 'static,
 ) -> impl IntoView {
     let dismiss = expect_context::<OverlayDismiss>();
+    let locale = use_data_table_context().locale.get_value();
+    let title = locale.filter_title.clone();
+    let match_label = locale.filter_match.clone();
 
     let apply_filter = {
         let collect_rules = collect_rules.clone();
@@ -166,13 +172,13 @@ fn DataTableFilterPanelContent(
             class="orbital-data-table__filter-panel"
             data-testid="data-table-filter-panel"
         >
-            <div class="orbital-data-table__filter-panel-title">"Filter rows"</div>
+            <div class="orbital-data-table__filter-panel-title">{title}</div>
             {multi_filter.then(|| view! {
                 <div class="orbital-data-table__filter-logic">
-                    <span>"Match"</span>
+                    <span>{match_label.clone()}</span>
                     <Select
                         bind=logic_value
-                        aria_label="Match"
+                        aria_label=match_label.clone()
                         attr:data-testid="data-table-filter-logic"
                         appearance=SelectSize::Small
                     >

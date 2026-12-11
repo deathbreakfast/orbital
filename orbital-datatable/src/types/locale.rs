@@ -31,6 +31,12 @@ pub struct DataTableLocale {
     pub infinite_end: String,
     /// Quick search input placeholder.
     pub quick_search_placeholder: String,
+    /// Filter panel trigger button and toolbar overflow menu item.
+    pub filter_trigger: String,
+    /// Title of the filter panel.
+    pub filter_title: String,
+    /// Label of the AND/OR selector in the filter panel.
+    pub filter_match: String,
 }
 
 impl Default for DataTableLocale {
@@ -46,6 +52,9 @@ impl Default for DataTableLocale {
             retry: "Try again".to_string(),
             infinite_end: "End of list".to_string(),
             quick_search_placeholder: "Search".to_string(),
+            filter_trigger: "Filters".to_string(),
+            filter_title: "Filter rows".to_string(),
+            filter_match: "Match".to_string(),
         }
     }
 }
@@ -82,6 +91,14 @@ impl DataTableLocale {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn filter_panel_defaults() {
+        let locale = DataTableLocale::default();
+        assert_eq!(locale.filter_trigger, "Filters");
+        assert_eq!(locale.filter_title, "Filter rows");
+        assert_eq!(locale.filter_match, "Match");
+    }
 
     #[test]
     fn format_pagination_range_default() {
