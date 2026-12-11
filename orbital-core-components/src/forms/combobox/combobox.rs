@@ -1,9 +1,10 @@
-use leptos::{children::ToChildren, context::Provider, html, prelude::*};
+use leptos::{children::ToChildren, context::Provider, ev, html, prelude::*};
 #[cfg(feature = "preview")]
 use orbital_base_components::ComboboxSize;
 use orbital_base_components::{
-    input_event_value, listbox_keyboard_event, new_field_id, use_active_descendant, AnchorWidth,
-    AnchoredPanel, AnchoredPositioner, BaseListbox, FieldInjection, FormBind, Placement,
+    input_event_value, is_space_typed_in_input, listbox_keyboard_event, new_field_id,
+    use_active_descendant, AnchorWidth, AnchoredPanel, AnchoredPositioner, BaseListbox,
+    FieldInjection, FormBind, Placement,
 };
 use orbital_macros::component_doc;
 use orbital_style::inject_style;
@@ -92,6 +93,7 @@ impl ComboboxInjection {
 /// - Bind both `ComboboxBind.value` (filter/display string) and `ComboboxBind.selected_options` (stable option ids).
 /// - Declare options as slot children via [`ComboboxOption`] — there is no data-prop options array.
 /// - Typing filters options by title locally. Set `ComboboxAppearance.disable_filter` to show every option, for example when results come from a server search.
+/// - Space types a space in the input, so multi-word searches work; Enter selects the highlighted option.
 /// - Free text entry is not supported — use [`AutoComplete`](crate::AutoComplete) when users may type arbitrary values.
 ///
 /// See the crate README for picker vs combobox selection.
@@ -245,6 +247,7 @@ impl ComboboxInjection {
 ///         >
 ///             <ComboboxOption value="red".to_string() text="Red" />
 ///             <ComboboxOption value="blue".to_string() text="Blue" />
+///             <ComboboxOption value="dark-red".to_string() text="Dark Red" />
 ///         </Combobox>
 ///     </div>
 /// }
@@ -520,7 +523,10 @@ pub fn Combobox(
     let on_keydown = {
         let combobox_injection = combobox_injection.clone();
         let active_descendant_controller = active_descendant_controller.clone();
-        move |e| {
+        move |e: ev::KeyboardEvent| {
+            if is_space_typed_in_input(&e) {
+                return;
+            }
             let combobox_injection = combobox_injection.clone();
             listbox_keyboard_event(
                 e,
