@@ -99,6 +99,21 @@ use super::styles::badge_styles;
 ///     </div>
 /// }
 /// ```
+///
+/// ## Severe and danger on light surfaces
+/// Ghost and outline badges draw their label in the strong red or orange, which stays at 4.5:1 or better on the canvas.
+/// <!-- preview -->
+/// ```rust
+/// use crate::{Badge, BadgeAppearance, BadgeColor};
+/// view! {
+///     <div data-testid="badge-severe-danger" style="display: flex; gap: 8px; flex-wrap: wrap;">
+///         <Badge appearance=Signal::from(BadgeAppearance::Ghost) color=Signal::from(BadgeColor::Danger)>"Ghost danger"</Badge>
+///         <Badge appearance=Signal::from(BadgeAppearance::Outline) color=Signal::from(BadgeColor::Danger)>"Outline danger"</Badge>
+///         <Badge appearance=Signal::from(BadgeAppearance::Ghost) color=Signal::from(BadgeColor::Severe)>"Ghost severe"</Badge>
+///         <Badge appearance=Signal::from(BadgeAppearance::Outline) color=Signal::from(BadgeColor::Severe)>"Outline severe"</Badge>
+///     </div>
+/// }
+/// ```
 #[component_doc(
     category = "Feedback",
     preview_slug = "badge",

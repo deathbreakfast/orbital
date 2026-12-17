@@ -347,7 +347,7 @@ impl ColorTheme {
             color_palette_red_background_1: "#fdf7f6".into(),
             color_palette_red_background_3: "#d54d30".into(),
             color_palette_red_foreground_1: "#c0462b".into(),
-            color_palette_red_foreground_3: "#d54d30".into(),
+            color_palette_red_foreground_3: "#b83a20".into(),
             color_palette_red_border_1: "#f2c4ba".into(),
             color_palette_red_border_2: "#d54d30".into(),
             color_palette_green_background_1: "#f1faf3".into(),
@@ -365,7 +365,7 @@ impl ColorTheme {
             color_palette_dark_orange_background_1: "#fdf8f3".into(),
             color_palette_dark_orange_background_3: "#db6600".into(),
             color_palette_dark_orange_foreground_1: "#c55c00".into(),
-            color_palette_dark_orange_foreground_3: "#db6600".into(),
+            color_palette_dark_orange_foreground_3: "#a84300".into(),
             color_palette_dark_orange_border_1: "#f6cea9".into(),
 
             color_status_success_background_1: "#f1faf3".into(),
@@ -591,6 +591,29 @@ mod tests {
             for (pair, fg, bg) in pairs {
                 let ratio = contrast(fg, bg);
                 assert!(ratio >= 4.5, "{name} {pair}: {fg} on {bg} is {ratio:.2}:1");
+            }
+        }
+    }
+
+    /// Red and orange strong foregrounds (ghost and outline danger and severe
+    /// badge text) meet WCAG AA (4.5:1) on the canvas and page in both themes.
+    #[test]
+    fn palette_fg_strong_pairs_meet_aa_happy() {
+        for (name, theme) in [("light", ColorTheme::light()), ("dark", ColorTheme::dark())] {
+            for (pair, fg) in [
+                ("red", &theme.color_palette_red_foreground_3),
+                ("orange", &theme.color_palette_dark_orange_foreground_3),
+            ] {
+                for (surface, bg) in [
+                    ("canvas", &theme.color_neutral_background_1),
+                    ("page", &theme.color_neutral_background_3),
+                ] {
+                    let ratio = contrast(fg, bg);
+                    assert!(
+                        ratio >= 4.5,
+                        "{name} {pair} on {surface}: {fg} on {bg} is {ratio:.2}:1"
+                    );
+                }
             }
         }
     }
