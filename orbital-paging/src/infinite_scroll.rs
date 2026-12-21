@@ -195,53 +195,54 @@ where
         use leptos_use::{use_infinite_scroll_with_options, UseInfiniteScrollOptions};
 
         let load_more_failed = StoredValue::new(false);
-        let load_more = {
-            let fetch = fetch.clone();
-            move || {
+        let load_more =
+            {
                 let fetch = fetch.clone();
-                async move {
-                    if !has_more.get_untracked() || load_more_failed.get_value() {
-                        return;
-                    }
-                    // First page is owned by the Resource; never load-more at offset 0
-                    // (refresh resets offset to 0 while keeping rows — extending would
-                    // duplicate or apply stale stubs and flash).
-                    let request_offset = next_request_offset.get_untracked();
-                    if request_offset == 0 {
-                        return;
-                    }
-                    let request = PageRequest::new(request_offset, page_size)
-                        .with_cursor(next_cursor.get_untracked());
-                    match fetch(request).await {
-                        Ok(page) => {
-                            let looks_like_stale_stub = page.items.is_empty()
-                                && page.has_more
-                                && page.total_count.is_none();
-                            if looks_like_stale_stub {
-                                return;
-                            }
-                            error.set(None);
-                            has_more.set(page.has_more);
-                            ever_loaded.set(true);
-                            if let Some(count) = page.total_count {
-                                total_count.set(Some(count));
-                            }
-                            items.update(|existing| existing.extend(page.items.clone()));
-                            next_request_offset.set(page.next_request_offset.unwrap_or(
-                                request_offset.saturating_add(page.items.len() as u32),
-                            ));
-                            next_cursor.set(page.next_cursor.clone());
+                move || {
+                    let fetch = fetch.clone();
+                    async move {
+                        if !has_more.get_untracked() || load_more_failed.get_value() {
+                            return;
                         }
-                        Err(err) => {
-                            // Keep the rows and the offset so Try again fetches this page.
-                            load_more_failed.set_value(true);
-                            ever_loaded.set(true);
-                            error.set(Some(server_fn_error_message(&err)));
+                        // First page is owned by the Resource; never load-more at offset 0
+                        // (refresh resets offset to 0 while keeping rows — extending would
+                        // duplicate or apply stale stubs and flash).
+                        let request_offset = next_request_offset.get_untracked();
+                        if request_offset == 0 {
+                            return;
+                        }
+                        let request = PageRequest::new(request_offset, page_size)
+                            .with_cursor(next_cursor.get_untracked());
+                        match fetch(request).await {
+                            Ok(page) => {
+                                let looks_like_stale_stub = page.items.is_empty()
+                                    && page.has_more
+                                    && page.total_count.is_none();
+                                if looks_like_stale_stub {
+                                    return;
+                                }
+                                error.set(None);
+                                has_more.set(page.has_more);
+                                ever_loaded.set(true);
+                                if let Some(count) = page.total_count {
+                                    total_count.set(Some(count));
+                                }
+                                items.update(|existing| existing.extend(page.items.clone()));
+                                next_request_offset.set(page.next_request_offset.unwrap_or(
+                                    request_offset.saturating_add(page.items.len() as u32),
+                                ));
+                                next_cursor.set(page.next_cursor.clone());
+                            }
+                            Err(err) => {
+                                // Keep the rows and the offset so Try again fetches this page.
+                                load_more_failed.set_value(true);
+                                ever_loaded.set(true);
+                                error.set(Some(server_fn_error_message(&err)));
+                            }
                         }
                     }
                 }
-            }
-        };
+            };
 
         // Try again after a failed load-more fetches the same page; a failed first
         // page refetches through the Resource key instead.

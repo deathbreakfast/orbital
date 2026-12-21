@@ -1,0 +1,30 @@
+/* CurrencyInput. The amount Input and the optional currency Select sit on one row; the
+   notice under them says why an edit was undone. */
+.orbital-currency-input {
+    display: flex;
+    flex-direction: column;
+    gap: var(--orb-space-block-2xs);
+    min-width: 0;
+}
+
+.orbital-currency-input__row {
+    display: flex;
+    align-items: center;
+    gap: var(--orb-space-inline-sm);
+    min-width: 0;
+}
+
+.orbital-currency-input__row > .orbital-input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.orbital-currency-input__symbol {
+    color: var(--orb-color-text-secondary);
+    white-space: nowrap;
+}
+
+.orbital-currency-input__notice {
+    color: var(--orb-color-text-warning, var(--orb-color-text-secondary));
+    font-size: var(--orb-type-size-sm, 0.8125rem);
+}
