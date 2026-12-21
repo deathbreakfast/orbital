@@ -196,7 +196,8 @@ pub fn normalize_input(
             return Err(Reject::Characters);
         }
     }
-    if frac.len() > currency.digits {
+    // A currency with no minor unit refuses the decimal mark itself, so "1235." never shows.
+    if frac.len() > currency.digits || (seen_decimal && currency.digits == 0) {
         return Err(Reject::Decimals(currency.digits));
     }
 
@@ -408,6 +409,7 @@ mod tests {
     fn refuses_what_it_cannot_read() {
         assert_eq!(parse("12.345", "en-US", "USD"), Err(Reject::Decimals(2)));
         assert_eq!(parse("1235.5", "ja-JP", "JPY"), Err(Reject::Decimals(0)));
+        assert_eq!(parse("1235.", "ja-JP", "JPY"), Err(Reject::Decimals(0)));
         assert_eq!(parse("120a", "en-US", "USD"), Err(Reject::Characters));
         assert_eq!(parse("-45", "en-US", "USD"), Err(Reject::Negative));
         // en-US text pasted into a de-DE field reads as two decimal marks.
