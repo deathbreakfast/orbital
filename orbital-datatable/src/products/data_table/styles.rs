@@ -644,6 +644,13 @@ pub fn data_table_styles() -> &'static str {
     color: var(--orb-color-text-secondary);
 }
 
+.orbital-data-table__infinite-error {
+    display: flex;
+    align-items: center;
+    gap: var(--orb-space-inline-sm);
+    color: var(--orb-color-text-error, var(--orb-color-text-secondary));
+}
+
 .orbital-data-table__cell--range-selected {
     background: var(--orb-color-background-selected, rgba(0, 120, 212, 0.12));
 }

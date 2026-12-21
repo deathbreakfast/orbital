@@ -89,6 +89,30 @@ pub fn mock_failing_server_source(page_size: u32, calls: RwSignal<u32>) -> crate
     crate::DataTableSource::Server { fetcher, page_size }
 }
 
+/// A server source whose first page loads, and whose later pages fail until `fail_later`
+/// is switched off. Every fetch is counted in `calls`.
+///
+/// Drives the infinite-scroll load-more error preview: the loaded rows stay, and Try again
+/// fetches the failed page.
+pub fn mock_flaky_server_source(
+    page_size: u32,
+    calls: RwSignal<u32>,
+    fail_later: RwSignal<bool>,
+) -> crate::DataTableSource {
+    let fetcher: crate::PageFetcher = Arc::new(move |request: PageRequest| {
+        calls.update_untracked(|n| *n += 1);
+        let failing = request.offset > 0 && fail_later.get_untracked();
+        Box::pin(async move {
+            if failing {
+                Err(ServerFnError::new("The run store didn't answer (503)."))
+            } else {
+                mock_paged_users(request).await
+            }
+        }) as Pin<Box<dyn Future<Output = Result<Page<DataRecord>, ServerFnError>> + Send>>
+    });
+    crate::DataTableSource::Server { fetcher, page_size }
+}
+
 /// Scope the cursor preview fingerprints its cursors with.
 const CURSOR_PREVIEW_SCOPE: &str = "data-table-cursor-preview";
 

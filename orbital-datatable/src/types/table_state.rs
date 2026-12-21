@@ -1164,6 +1164,10 @@ impl DataTableTableState {
                 if !self.server_ever_loaded.get() {
                     return OverlayState::None;
                 }
+                // A failed first page says why it's empty, with Try again.
+                if self.server_error.with(Option::is_some) {
+                    return OverlayState::Error;
+                }
                 return self.empty_overlay();
             }
             return OverlayState::None;
