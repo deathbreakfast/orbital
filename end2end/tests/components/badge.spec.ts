@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import { openComponentPreview } from "../lib/preview/navigation";
 import { seriousAxeViolations, setPreviewTheme } from "../lib/preview/axe";
 test.describe("badge primitive preview", () => {
@@ -74,5 +75,17 @@ test.describe("badge primitive preview", () => {
         expect(await seriousAxeViolations(page, `[data-testid='${testId}']`), `${mode} ${testId}`).toEqual([]);
       }
     }
+  });
+
+  test("BD-07: ghost and outline danger and severe badges meet color contrast", async ({ page }) => {
+    await openComponentPreview(page, "badge");
+    const group = page.getByTestId("badge-severe-danger");
+    await group.scrollIntoViewIfNeeded();
+    await expect(group.locator(".orbital-badge")).toHaveCount(4);
+    const results = await new AxeBuilder({ page })
+      .include('[data-testid="badge-severe-danger"]')
+      .withRules(["color-contrast"])
+      .analyze();
+    expect(results.violations.map((v) => v.id)).toEqual([]);
   });
 });
