@@ -38,8 +38,26 @@ pub struct UsePagedInfiniteScroll<T: Send + Sync + 'static> {
     /// [`cursor`](crate::PageRequest::cursor): the last page's
     /// [`Page::next_cursor`], or `None` to page by offset only.
     pub next_cursor: RwSignal<Option<String>>,
+    /// Text of the last failed page fetch, cleared when a fetch succeeds or on [`reset`](Self::reset).
+    ///
+    /// A failed first page leaves `items` empty with `ever_loaded` true. A failed
+    /// load-more keeps the rows already loaded and stops further load-more until [`retry`](Self::retry).
+    pub error: RwSignal<Option<String>>,
+    /// Bump to fetch the failed page again; see [`error`](Self::error).
+    pub retry: RwSignal<u32>,
     /// The scroll sentinel element reference passed to the hook.
     pub scroll_el: NodeRef<Div>,
+}
+
+/// The text shown for a failed page fetch.
+///
+/// A server function's own message comes back without the framework's
+/// "error running server function:" prefix. Other failures keep their full text.
+pub fn server_fn_error_message(err: &ServerFnError) -> String {
+    match err {
+        ServerFnError::ServerError(message) => message.clone(),
+        other => other.to_string(),
+    }
 }
 
 impl<T: Send + Sync + 'static> UsePagedInfiniteScroll<T> {
@@ -58,6 +76,7 @@ impl<T: Send + Sync + 'static> UsePagedInfiniteScroll<T> {
         self.total_count.set(None);
         self.next_request_offset.set(0);
         self.next_cursor.set(None);
+        self.error.set(None);
     }
 }
 
@@ -112,6 +131,12 @@ where
     let total_count = RwSignal::new(None::<u64>);
     let next_request_offset = RwSignal::new(0u32);
     let next_cursor = RwSignal::new(None::<String>);
+    let error = RwSignal::new(None::<String>);
+    let retry = RwSignal::new(0u32);
+    // Keys the first-page Resource. Try again bumps it only when the first page is what
+    // failed: refetching page 0 after a failed load-more would reset the rows to page 1.
+    let first_page_retry = RwSignal::new(0u32);
+    let first_page_failed = StoredValue::new(false);
 
     let skip_initial_refresh_reset = StoredValue::new(true);
     Effect::new(move || {
@@ -127,7 +152,7 @@ where
 
     let fetch_first = fetch.clone();
     let first_page = Resource::new(
-        move || refresh.get(),
+        move || (refresh.get(), first_page_retry.get()),
         move |_| {
             let fetch = fetch_first.clone();
             async move { fetch(PageRequest::new(0, page_size)).await }
@@ -135,7 +160,18 @@ where
     );
 
     Effect::new(move || {
+        if let Some(Err(err)) = first_page.get() {
+            // Say why the list is empty instead of reading as a table with no rows.
+            error.set(Some(server_fn_error_message(&err)));
+            first_page_failed.set_value(true);
+            has_more.set(false);
+            ever_loaded.set(true);
+            items.set(Vec::new());
+            return;
+        }
         if let Some(Ok(page)) = first_page.get() {
+            first_page_failed.set_value(false);
+            error.set(None);
             // Coordinator dedupe returns an empty stub (`stale_page` with has_more=true).
             // Never apply it: on a non-empty list it would wipe rows; on an empty list it
             // would flip has_more back to true and re-arm the scroll loader → empty flash.
@@ -155,6 +191,19 @@ where
         }
     });
 
+    let skip_first_retry = StoredValue::new(true);
+    Effect::new(move || {
+        let _ = retry.get();
+        if skip_first_retry.get_value() {
+            skip_first_retry.set_value(false);
+            return;
+        }
+        if first_page_failed.get_value() {
+            first_page_failed.set_value(false);
+            first_page_retry.update(|n| *n = n.wrapping_add(1));
+        }
+    });
+
     #[cfg(not(feature = "hydrate"))]
     Effect::new(move || {
         loading.set(first_page.get().is_none());
@@ -164,13 +213,14 @@ where
     {
         use leptos_use::{use_infinite_scroll_with_options, UseInfiniteScrollOptions};
 
-        let hook_loading =
-            use_infinite_scroll_with_options(
-                scroll_el,
-                move |_| {
+        let load_more_failed = StoredValue::new(false);
+        let load_more =
+            {
+                let fetch = fetch.clone();
+                move || {
                     let fetch = fetch.clone();
                     async move {
-                        if !has_more.get_untracked() {
+                        if !has_more.get_untracked() || load_more_failed.get_value() {
                             return;
                         }
                         // First page is owned by the Resource; never load-more at offset 0
@@ -190,6 +240,7 @@ where
                                 if looks_like_stale_stub {
                                     return;
                                 }
+                                error.set(None);
                                 has_more.set(page.has_more);
                                 ever_loaded.set(true);
                                 if let Some(count) = page.total_count {
@@ -201,15 +252,46 @@ where
                                 ));
                                 next_cursor.set(page.next_cursor.clone());
                             }
-                            Err(_) => {
+                            Err(err) => {
+                                // Keep the rows and the offset so Try again fetches this page.
+                                load_more_failed.set_value(true);
                                 ever_loaded.set(true);
-                                has_more.set(false);
+                                error.set(Some(server_fn_error_message(&err)));
                             }
                         }
                     }
-                },
-                UseInfiniteScrollOptions::default().distance(10.0),
-            );
+                }
+            };
+
+        // Try again after a failed load-more fetches the same page; a failed first
+        // page refetches through `first_page_retry` above.
+        let skip_initial_retry = StoredValue::new(true);
+        {
+            let load_more = load_more.clone();
+            Effect::new(move || {
+                let _ = retry.get();
+                if skip_initial_retry.get_value() {
+                    skip_initial_retry.set_value(false);
+                    return;
+                }
+                if load_more_failed.get_value() {
+                    load_more_failed.set_value(false);
+                    error.set(None);
+                    leptos::task::spawn_local_scoped(load_more());
+                }
+            });
+        }
+        Effect::new(move || {
+            // A refresh starts over, so a stuck load-more no longer applies.
+            let _ = refresh.get();
+            load_more_failed.set_value(false);
+        });
+
+        let hook_loading = use_infinite_scroll_with_options(
+            scroll_el,
+            move |_| load_more(),
+            UseInfiniteScrollOptions::default().distance(10.0),
+        );
 
         Effect::new(move || {
             // Ignore load-more loading pulses when there is nothing more to fetch.
@@ -228,6 +310,8 @@ where
         total_count,
         next_request_offset,
         next_cursor,
+        error,
+        retry,
         scroll_el,
     }
 }

@@ -183,6 +183,49 @@ use orbital_macros::component_doc;
 /// ```
 ///
 ///
+/// ## Infinite scroll load error
+/// With infinite scroll, a failed first page shows the same error view and Try again. When a
+/// later page fails, the rows already loaded stay and the footer shows the error with its own
+/// Try again, which fetches that page. This fetcher fails every page after the second until
+/// "Recover" is pressed.
+/// <!-- preview -->
+/// ```rust,ignore
+/// use crate::{DataTable, DataTableColumnDef, DataTableSource, PagingMode};
+/// use crate::preview::fixtures::paged_records::{mock_failing_server_source, mock_flaky_server_source};
+/// use orbital_core_components::Button;
+/// let first_calls = RwSignal::new(0u32);
+/// // The server renders the first page, so show only the fetches this browser makes: an
+/// // effect runs in the browser alone.
+/// let first_shown = RwSignal::new(0u32);
+/// Effect::new(move |_| first_shown.set(first_calls.get()));
+/// let later_calls = RwSignal::new(0u32);
+/// let fail_later = RwSignal::new(true);
+/// view! {
+///     <div data-testid="data-table-infinite-error-preview">
+///         <DataTable
+///             data_source=mock_failing_server_source(5, first_calls)
+///             paging=PagingMode::InfiniteScroll
+///             max_height=240.0
+///             columns=vec![DataTableColumnDef::new("name", "Name"), DataTableColumnDef::new("role", "Role")]
+///         />
+///         <p>"Fetcher calls: " <span data-testid="data-table-infinite-error-calls">{move || first_shown.get()}</span></p>
+///     </div>
+///     <div data-testid="data-table-infinite-more-error-preview">
+///         <DataTable
+///             data_source=mock_flaky_server_source(5, later_calls, fail_later)
+///             paging=PagingMode::InfiniteScroll
+///             max_height=240.0
+///             columns=vec![DataTableColumnDef::new("name", "Name"), DataTableColumnDef::new("role", "Role")]
+///         />
+///         <p>"Fetcher calls: " <span data-testid="data-table-infinite-more-error-calls">{move || later_calls.get()}</span></p>
+///         <Button
+///             attr:data-testid="data-table-infinite-more-error-recover"
+///             on_click=Callback::new(move |_| fail_later.set(false))
+///         >"Recover"</Button>
+///     </div>
+/// }
+/// ```
+///
 /// ## Custom load error
 /// A [`DataTableErrorView`](crate::DataTableErrorView) slot replaces the default MessageBar. Read the error with
 /// [`DataTableTableState::load_error`](crate::DataTableTableState::load_error) and fetch again with

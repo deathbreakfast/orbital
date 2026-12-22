@@ -41,10 +41,7 @@ impl ServerFetchCoordinator {
 /// "error running server function:" prefix, so the view reads like the server's
 /// answer. Other failures (request, response, decoding) keep their full text.
 pub fn load_error_message(err: &ServerFnError) -> String {
-    match err {
-        ServerFnError::ServerError(message) => message.clone(),
-        other => other.to_string(),
-    }
+    orbital_paging::server_fn_error_message(err)
 }
 
 /// Run [`ServerFetchCoordinator::begin`] and return its result.
