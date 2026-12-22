@@ -77,7 +77,7 @@ test.describe("data-table load error", () => {
     const firstRow = preview.getByText("User 1", { exact: true });
     await expect(firstRow).toBeVisible();
 
-    // Scroll to the bottom until the second page is requested and fails.
+    // Scroll to the bottom until the third page is requested and fails.
     await expect
       .poll(async () => {
         await scrollHost.evaluate((el) => {
@@ -96,6 +96,9 @@ test.describe("data-table load error", () => {
     await inlineError.getByTestId("data-table-infinite-error-retry").click();
 
     await expect(inlineError).toHaveCount(0);
-    await expect(preview.getByText("User 6", { exact: true })).toBeAttached();
+    // The retry appends the failed page: pages 1 and 2 stay, and none repeats.
+    for (const name of ["User 1", "User 6", "User 11"]) {
+      await expect(preview.getByText(name, { exact: true })).toHaveCount(1);
+    }
   });
 });

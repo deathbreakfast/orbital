@@ -133,6 +133,10 @@ where
     let next_cursor = RwSignal::new(None::<String>);
     let error = RwSignal::new(None::<String>);
     let retry = RwSignal::new(0u32);
+    // Keys the first-page Resource. Try again bumps it only when the first page is what
+    // failed: refetching page 0 after a failed load-more would reset the rows to page 1.
+    let first_page_retry = RwSignal::new(0u32);
+    let first_page_failed = StoredValue::new(false);
 
     let skip_initial_refresh_reset = StoredValue::new(true);
     Effect::new(move || {
@@ -148,7 +152,7 @@ where
 
     let fetch_first = fetch.clone();
     let first_page = Resource::new(
-        move || (refresh.get(), retry.get()),
+        move || (refresh.get(), first_page_retry.get()),
         move |_| {
             let fetch = fetch_first.clone();
             async move { fetch(PageRequest::new(0, page_size)).await }
@@ -159,12 +163,14 @@ where
         if let Some(Err(err)) = first_page.get() {
             // Say why the list is empty instead of reading as a table with no rows.
             error.set(Some(server_fn_error_message(&err)));
+            first_page_failed.set_value(true);
             has_more.set(false);
             ever_loaded.set(true);
             items.set(Vec::new());
             return;
         }
         if let Some(Ok(page)) = first_page.get() {
+            first_page_failed.set_value(false);
             error.set(None);
             // Coordinator dedupe returns an empty stub (`stale_page` with has_more=true).
             // Never apply it: on a non-empty list it would wipe rows; on an empty list it
@@ -182,6 +188,19 @@ where
             items.set(page.items.clone());
             next_request_offset.set(page.next_request_offset.unwrap_or(page.items.len() as u32));
             next_cursor.set(page.next_cursor.clone());
+        }
+    });
+
+    let skip_first_retry = StoredValue::new(true);
+    Effect::new(move || {
+        let _ = retry.get();
+        if skip_first_retry.get_value() {
+            skip_first_retry.set_value(false);
+            return;
+        }
+        if first_page_failed.get_value() {
+            first_page_failed.set_value(false);
+            first_page_retry.update(|n| *n = n.wrapping_add(1));
         }
     });
 
@@ -245,7 +264,7 @@ where
             };
 
         // Try again after a failed load-more fetches the same page; a failed first
-        // page refetches through the Resource key instead.
+        // page refetches through `first_page_retry` above.
         let skip_initial_retry = StoredValue::new(true);
         {
             let load_more = load_more.clone();

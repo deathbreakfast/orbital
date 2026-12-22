@@ -186,7 +186,7 @@ use orbital_macros::component_doc;
 /// ## Infinite scroll load error
 /// With infinite scroll, a failed first page shows the same error view and Try again. When a
 /// later page fails, the rows already loaded stay and the footer shows the error with its own
-/// Try again, which fetches that page. This fetcher fails every page after the first until
+/// Try again, which fetches that page. This fetcher fails every page after the second until
 /// "Recover" is pressed.
 /// <!-- preview -->
 /// ```rust,ignore
