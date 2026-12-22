@@ -194,6 +194,8 @@ use orbital_macros::component_doc;
 /// use crate::preview::fixtures::paged_records::{mock_failing_server_source, mock_flaky_server_source};
 /// use orbital_core_components::Button;
 /// let first_calls = RwSignal::new(0u32);
+/// // The server renders the first page, so count only the fetches this browser makes.
+/// Effect::new(move |_| first_calls.set(0));
 /// let later_calls = RwSignal::new(0u32);
 /// let fail_later = RwSignal::new(true);
 /// view! {

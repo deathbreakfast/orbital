@@ -59,12 +59,15 @@ test.describe("data-table load error", () => {
       /The run store didn't answer \(503\)/,
     );
     await expect(preview.getByTestId("data-table-empty")).toHaveCount(0);
-    const before = Number(await calls.textContent());
-    expect(before).toBeGreaterThan(0);
+    // The server fetched the first page; the count starts over in the browser.
+    await expect(page.locator("html")).toHaveAttribute("data-orbital-hydrated", "true", {
+      timeout: 15000,
+    });
+    await expect(calls).toHaveText("0");
 
     await error.getByTestId("data-table-error-retry").click();
 
-    await expect(calls).toHaveText(String(before + 1));
+    await expect(calls).toHaveText("1");
     await expect(error).toBeVisible();
   });
 

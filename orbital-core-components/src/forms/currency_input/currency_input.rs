@@ -260,6 +260,9 @@ pub fn CurrencyInput(
         &currency_format.get_untracked(),
     ));
     let last_good = StoredValue::new(String::new());
+    // Set when an undone edit puts the last good text back, so the effect run that
+    // text change causes keeps the notice instead of clearing it.
+    let restoring = StoredValue::new(false);
 
     // A change from outside, or a new locale or currency: round to the currency's decimals,
     // then show the amount at rest. While focused, the field's own edits drive `value`.
@@ -291,7 +294,11 @@ pub fn CurrencyInput(
         let currency = currency_format.get_untracked();
         match normalize_input(&raw, locale, &currency, allow_negative.get_untracked()) {
             Ok(parsed) => {
-                notice.set(None);
+                if restoring.get_value() {
+                    restoring.set_value(false);
+                } else {
+                    notice.set(None);
+                }
                 last_good.set_value(parsed.display.clone());
                 if parsed.display != raw {
                     text.set(parsed.display);
@@ -304,18 +311,32 @@ pub fn CurrencyInput(
                 let kept = last_good.get_value();
                 notice.set(Some(reject_message(reason, locale, &currency, &kept)));
                 if kept != raw {
+                    restoring.set_value(true);
                     text.set(kept);
                 }
             }
         }
     });
 
-    let on_focus = Handler::on(move |_: ev::FocusEvent| {
+    let on_focus = Handler::on(move |_event: ev::FocusEvent| {
         focused.set(true);
         notice.set(None);
         let plain = plain_text(&value.get_untracked(), locale_format.get_untracked());
         last_good.set_value(plain.clone());
         text.set(plain);
+        // Swapping the grouped text for the plain number resets the caret, so select
+        // the whole amount once the new text is in the input: the next keystroke or
+        // paste replaces it, as it would in a field that was just tabbed into.
+        #[cfg(target_arch = "wasm32")]
+        if let Some(input) = _event
+            .target()
+            .and_then(|t| wasm_bindgen::JsCast::dyn_into::<web_sys::HtmlInputElement>(t).ok())
+        {
+            leptos::task::spawn_local(async move {
+                leptos::task::tick().await;
+                input.select();
+            });
+        }
     });
     let on_blur = Handler::on(move |_: ev::FocusEvent| {
         focused.set(false);
