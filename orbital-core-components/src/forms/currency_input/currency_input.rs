@@ -332,7 +332,7 @@ pub fn CurrencyInput(
             .target()
             .and_then(|t| wasm_bindgen::JsCast::dyn_into::<web_sys::HtmlInputElement>(t).ok())
         {
-            leptos::task::spawn_local(async move {
+            leptos::task::spawn_local_scoped(async move {
                 leptos::task::tick().await;
                 input.select();
             });

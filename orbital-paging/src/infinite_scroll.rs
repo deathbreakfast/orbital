@@ -277,7 +277,7 @@ where
                 if load_more_failed.get_value() {
                     load_more_failed.set_value(false);
                     error.set(None);
-                    leptos::task::spawn_local(load_more());
+                    leptos::task::spawn_local_scoped(load_more());
                 }
             });
         }
