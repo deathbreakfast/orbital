@@ -132,7 +132,7 @@ pub fn use_anchor_position(
         let resolve_target_node = resolve_target_node;
         let mount_ref = mount_ref;
         move || {
-            let Some(_) = panel_ref.try_get_untracked().flatten() else {
+            let Some(panel_el) = panel_ref.try_get_untracked().flatten() else {
                 return;
             };
             let Some(content_ref) = content_ref.try_get_untracked().flatten() else {
@@ -151,10 +151,30 @@ pub fn use_anchor_position(
                 }
             }
 
+            // Size the content to the anchor before measuring it: measured at its
+            // natural width, a long option makes it wider than it will be, and the
+            // solver shifts or flips it for a size it never takes.
+            if let Some(width) = panel_width {
+                let (name, value) = match width {
+                    AnchorWidth::Target => ("width", format!("{}px", target_rect.width())),
+                    AnchorWidth::MinTarget => ("min-width", format!("{}px", target_rect.width())),
+                    AnchorWidth::Px(width) => ("width", format!("{width}px")),
+                };
+                content_ref
+                    .style()
+                    .set_property(name, &value)
+                    .unwrap_throw();
+            }
             let content_rect = content_ref.get_bounding_client_rect();
+            // In a mount, the content is placed relative to the panel wrapper, which
+            // sits at the top-left corner of its containing block. That block is the
+            // mount only when the mount is positioned; a static mount (a plain preview
+            // wrapper) hands it to an ancestor further out, and offsets measured from
+            // the mount then push the panel away from its anchor. Measuring the
+            // wrapper itself is right whatever the mount's `position` is.
             let mount_origin = mount_ref
                 .and_then(|r| r.try_get_untracked().flatten())
-                .map(|el| el.get_bounding_client_rect());
+                .map(|_| panel_el.get_bounding_client_rect());
             let viewport_fixed = mount_origin.is_none();
 
             let mut styles = Vec::<(&str, String)>::new();
@@ -166,17 +186,6 @@ pub fn use_anchor_position(
                     "absolute".to_string()
                 },
             ));
-            if let Some(width) = panel_width {
-                match width {
-                    AnchorWidth::Target => {
-                        styles.push(("width", format!("{}px", target_rect.width())))
-                    }
-                    AnchorWidth::MinTarget => {
-                        styles.push(("min-width", format!("{}px", target_rect.width())))
-                    }
-                    AnchorWidth::Px(width) => styles.push(("width", format!("{width}px"))),
-                };
-            }
             let current_placement = panel_placement.get_untracked();
             if let Some(anchor_offset) =
                 // A panel mounted in a container can be clipped by it, so only a

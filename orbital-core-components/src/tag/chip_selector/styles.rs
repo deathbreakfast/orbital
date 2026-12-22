@@ -56,5 +56,25 @@ pub fn chip_selector_styles() -> &'static str {
 .orbital-chip-selector__option-secondary + .orbital-chip-selector__option-badge {
     margin-left: 0;
 }
+
+.orbital-chip-selector__selected {
+    display: inline-flex;
+    min-width: 0;
+}
+
+.orbital-chip-selector__read-only-hint {
+    padding: var(--orb-space-block-snudge) 0;
+    color: var(--orb-color-text-secondary);
+    font-size: var(--orb-type-size-sm);
+    line-height: var(--orb-type-line-md);
+}
+
+.orbital-chip-selector__group-empty {
+    display: block;
+    padding: var(--orb-space-block-snudge) var(--orb-space-inline-sm);
+    color: var(--orb-color-text-secondary);
+    font-size: var(--orb-type-size-sm);
+    line-height: var(--orb-type-line-md);
+}
 "#
 }

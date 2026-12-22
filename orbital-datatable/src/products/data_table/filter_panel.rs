@@ -219,15 +219,15 @@ fn DataTableFilterPanelContent(
                     on_click=Callback::new(move |_| rule_count.update(|c| *c = (*c + 1).min(3)))
                     attr:data-testid="data-table-filter-add-rule"
                 >
-                    "Add filter"
+                    {locale.filter_add_rule.clone()}
                 </Button>
             })}
             <div class="orbital-data-table__filter-panel-actions">
                 <Button appearance=ButtonAppearance::Primary on_click=apply_filter>
-                    "Apply"
+                    {locale.filter_apply.clone()}
                 </Button>
                 <Button appearance=ButtonAppearance::Subtle on_click=clear_filter>
-                    "Clear"
+                    {locale.filter_clear.clone()}
                 </Button>
             </div>
         </div>

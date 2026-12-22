@@ -396,6 +396,16 @@ pub fn TagPicker(
     /// so the bound list holds at most one key. Defaults to true (multi-select).
     #[prop(default = true.into(), into)]
     multiselect: Signal<bool>,
+    /// Read-only: the list never opens, the input is disabled, tags lose their
+    /// remove buttons and the chevron is hidden. Defaults to false.
+    #[prop(optional, into)]
+    disabled: Signal<bool>,
+    /// Line at the top of the open list, above the options, such as "Searching…" or
+    /// "No one matches.". It can't be picked, and it is a `role="status"` region
+    /// beside the listbox, so screen readers announce it as it changes. Hidden while
+    /// unset. Defaults to none.
+    #[prop(optional, into)]
+    status: MaybeProp<String>,
     /// Control slot wrapping selected tags and the filter input.
     tag_picker_control: TagPickerControl,
     /// Optional portal mount so listbox panels stay inside preview wrappers during E2E.
@@ -430,9 +440,17 @@ pub fn TagPicker(
 
     let tag_picker_control_injection =
         TagPickerControlInjection(active_descendant_controller.clone());
+    // A picker that turns read-only while open closes its list.
+    Effect::new(move |_| {
+        if disabled.get() {
+            is_show_listbox.set(false);
+        }
+    });
+
     let tag_picker_injection = TagPickerInjection {
         size,
         multiselect,
+        disabled,
         selected_options: selected_options.clone(),
         input_ref,
         options,
@@ -443,6 +461,9 @@ pub fn TagPicker(
     };
 
     let on_click = move |e: ev::MouseEvent| {
+        if disabled.get_untracked() {
+            return;
+        }
         if e.default_prevented() {
             if is_show_listbox.get() {
                 is_show_listbox.set(false);
@@ -481,6 +502,9 @@ pub fn TagPicker(
         let tag_picker_injection = tag_picker_injection.clone();
         let active_descendant_controller = active_descendant_controller.clone();
         move |e: ev::KeyboardEvent| {
+            if disabled.get_untracked() {
+                return;
+            }
             // Space is text while the input has focus, so multi-word searches work.
             if e.code() == "Space" && !e.alt_key() && !e.ctrl_key() && !e.meta_key() {
                 let target = e.target();
@@ -528,6 +552,9 @@ pub fn TagPicker(
             "orbital-tag-picker-control".to_string(),
             format!("orbital-tag-picker-control--{}", size.get().as_str()),
         ];
+        if disabled.get() {
+            parts.push("orbital-tag-picker-control--disabled".to_string());
+        }
         if let Some(extra) = class.get() {
             if !extra.is_empty() {
                 parts.push(extra);
@@ -541,7 +568,9 @@ pub fn TagPicker(
     view! {
         <AnchoredPositioner mount=panel_mount on_css_transition_after_leave=on_after_leave panel=AnchoredPanel {
             show: is_show_listbox.read_only().into(),
-            width: Some(AnchorWidth::MinTarget),
+            // The list matches the control's width and its start edge, so it reads
+            // as part of the field; long option text wraps instead of widening it.
+            width: Some(AnchorWidth::Target),
             placement: Placement::BottomStart,
             auto_height: true,
             arrow: None,
@@ -549,14 +578,21 @@ pub fn TagPicker(
             children: ToChildren::to_children(move || {
                 view! {
                     <Provider value=panel_injection>
-                        <BaseListbox
-                            class="orbital-tag-picker__listbox"
-                            id=listbox_id.get_value()
-                            listbox_ref
-                            set_listbox
-                        >
-                            {children()}
-                        </BaseListbox>
+                        <div class="orbital-tag-picker__panel">
+                            // Outside the listbox, whose children may only be options
+                            // and groups; kept while empty so each change is announced.
+                            <div role="status" class="orbital-tag-picker__status">
+                                {move || status.get()}
+                            </div>
+                            <BaseListbox
+                                class="orbital-tag-picker__listbox"
+                                id=listbox_id.get_value()
+                                listbox_ref
+                                set_listbox
+                            >
+                                {children()}
+                            </BaseListbox>
+                        </div>
                     </Provider>
                 }
             }),
@@ -570,11 +606,13 @@ pub fn TagPicker(
                 <Provider value=tag_picker_injection>
                     <Provider value=tag_picker_control_injection>{control_children()}</Provider>
                 </Provider>
-                <span class="orbital-tag-picker-control__aside">
-                    <span class="orbital-tag-picker-control__expand-icon">
-                        <Icon icon=icondata::BiChevronDownRegular />
+                <Show when=move || !disabled.get()>
+                    <span class="orbital-tag-picker-control__aside">
+                        <span class="orbital-tag-picker-control__expand-icon">
+                            <Icon icon=icondata::BiChevronDownRegular />
+                        </span>
                     </span>
-                </span>
+                </Show>
             </div>
         </AnchoredPositioner>
     }
