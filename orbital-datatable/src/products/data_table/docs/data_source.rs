@@ -194,8 +194,10 @@ use orbital_macros::component_doc;
 /// use crate::preview::fixtures::paged_records::{mock_failing_server_source, mock_flaky_server_source};
 /// use orbital_core_components::Button;
 /// let first_calls = RwSignal::new(0u32);
-/// // The server renders the first page, so count only the fetches this browser makes.
-/// Effect::new(move |_| first_calls.set(0));
+/// // The server renders the first page, so show only the fetches this browser makes: an
+/// // effect runs in the browser alone.
+/// let first_shown = RwSignal::new(0u32);
+/// Effect::new(move |_| first_shown.set(first_calls.get()));
 /// let later_calls = RwSignal::new(0u32);
 /// let fail_later = RwSignal::new(true);
 /// view! {
@@ -206,7 +208,7 @@ use orbital_macros::component_doc;
 ///             max_height=240.0
 ///             columns=vec![DataTableColumnDef::new("name", "Name"), DataTableColumnDef::new("role", "Role")]
 ///         />
-///         <p>"Fetcher calls: " <span data-testid="data-table-infinite-error-calls">{move || first_calls.get()}</span></p>
+///         <p>"Fetcher calls: " <span data-testid="data-table-infinite-error-calls">{move || first_shown.get()}</span></p>
 ///     </div>
 ///     <div data-testid="data-table-infinite-more-error-preview">
 ///         <DataTable

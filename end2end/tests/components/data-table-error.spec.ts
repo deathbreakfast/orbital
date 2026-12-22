@@ -59,7 +59,7 @@ test.describe("data-table load error", () => {
       /The run store didn't answer \(503\)/,
     );
     await expect(preview.getByTestId("data-table-empty")).toHaveCount(0);
-    // Let the browser's own first fetch settle, then Try again adds exactly one call.
+    // The server fetched the first page; the browser has made no call yet.
     let before = -1;
     await expect
       .poll(
