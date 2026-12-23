@@ -1,4 +1,3 @@
-import { gzipSync } from "node:zlib";
 import { test, expect, type Page } from "@playwright/test";
 import { previewUrl } from "../helpers";
 import {
@@ -219,22 +218,20 @@ test.describe("Boot loader", () => {
     await expect(page.getByTestId("preview-catalog-shell")).toBeVisible();
   });
 
-  test("B-10: compressed WASM without Content-Length still boots and fetch stays native", async ({
+  test("B-10: WASM without Content-Length still boots and fetch stays native", async ({
     page,
   }) => {
+    // Compressed responses (brotli/gzip through a CDN) reach the page with no
+    // Content-Length. route.fulfill can't serve an encoded body (the browser
+    // doesn't decode fulfilled bodies), so this drops the length and the
+    // encoding from the real response, which is what the page sees either way.
     await page.route(PREVIEW_WASM, async (route) => {
       const response = await route.fetch();
-      const body = gzipSync(await response.body());
-      // Playwright may still add its own Content-Length on fulfill; these checks
-      // hold either way. The point is a compressed body with no server length.
-      await route.fulfill({
-        status: 200,
-        headers: {
-          "content-type": "application/wasm",
-          "content-encoding": "gzip",
-        },
-        body,
-      });
+      const headers = { ...response.headers() };
+      delete headers["content-length"];
+      delete headers["content-encoding"];
+      headers["content-type"] = "application/wasm";
+      await route.fulfill({ status: 200, headers, body: await response.body() });
     });
 
     await page.goto(previewUrl("/"), { waitUntil: "domcontentloaded" });

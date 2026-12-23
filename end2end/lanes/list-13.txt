@@ -20,7 +20,7 @@
 [smoke] › smoke/boot-loader.spec.ts › Boot loader › B-07: boot progress percent increases while wasm is active
 [smoke] › smoke/boot-loader.spec.ts › Boot loader › B-08: loading modal exposes accessible progress semantics
 [smoke] › smoke/boot-loader.spec.ts › Boot loader › B-09: successful hydrate plays exit transition before overlay removal
-[smoke] › smoke/boot-loader.spec.ts › Boot loader › B-10: compressed WASM without Content-Length still boots and fetch stays native
+[smoke] › smoke/boot-loader.spec.ts › Boot loader › B-10: WASM without Content-Length still boots and fetch stays native
 [smoke] › smoke/boot-loader.spec.ts › Boot loader › B-11: warm second tab dismisses the overlay without the exit fade
 [smoke] › smoke/boot-loader.spec.ts › Boot loader › B-12: WASM 404 shows the boot error panel
 [component-preview] › components/carousel-stepper.spec.ts › carousel-stepper preview › CS-01: default stepper
