@@ -1,7 +1,9 @@
+import { gzipSync } from "node:zlib";
 import { test, expect, type Page } from "@playwright/test";
 import { previewUrl } from "../helpers";
 import {
   readBootProgress,
+  readBootProgressBar,
   waitForBootProgress,
   type BootProgressSnapshot,
 } from "../lib/preview/boot-progress";
@@ -13,6 +15,9 @@ function extractHead(html: string): string {
 }
 
 const STEP_IDS = ["theme", "scripts", "styles", "wasm", "hydrate"] as const;
+const PREVIEW_WASM = "**/*orbital-preview*.wasm";
+/** theme, scripts and styles done out of five steps; the WASM step adds nothing until it completes. */
+const WASM_STEP_PERCENT = 60;
 
 async function sampleBootProgress(page: Page): Promise<BootProgressSnapshot> {
   const progress = await readBootProgress(page);
@@ -97,10 +102,14 @@ test.describe("Boot loader", () => {
     await expect(progressBar).toHaveAttribute("aria-valuemin", "0");
     await expect(progressBar).toHaveAttribute("aria-valuemax", "100");
 
+    // No byte counts while the WASM downloads: the bar is indeterminate and the
+    // label shows the completed-steps percent.
     const progress = await sampleBootProgress(page);
-    await expect(progressBar).toHaveAttribute("aria-valuenow", String(progress.percent));
+    expect(progress.percent).toBe(WASM_STEP_PERCENT);
+    await expect(progressBar).toHaveAttribute("data-orbital-boot-indeterminate", "");
+    await expect(progressBar).toHaveAttribute("aria-valuenow", String(WASM_STEP_PERCENT));
     await expect(page.getByTestId("orbital-boot-progress-label")).toHaveText(
-      `${progress.percent}%`,
+      `${WASM_STEP_PERCENT}%`,
     );
 
     await expect(overlay).toBeHidden({ timeout: WASM_DELAY_MS + 15_000 });
@@ -159,6 +168,8 @@ test.describe("Boot loader", () => {
     const second = await sampleBootProgress(page);
 
     expect(second.percent).toBeGreaterThanOrEqual(first.percent);
+    const bar = await readBootProgressBar(page);
+    expect(bar?.indeterminate).toBe(true);
   });
 
   test("B-08: loading modal exposes accessible progress semantics", async ({ page }) => {
@@ -186,6 +197,9 @@ test.describe("Boot loader", () => {
     );
     test.skip(reducedMotion, "Exit animation skipped when prefers-reduced-motion");
 
+    // Cold path: boot past the ~1 s warm threshold, and routing bypasses the HTTP
+    // cache so the WASM entry has a non-zero transferSize.
+    await delayWasm(page, 1_500);
     await page.goto(previewUrl("/"), { waitUntil: "commit" });
 
     await page.waitForFunction(
@@ -203,5 +217,89 @@ test.describe("Boot loader", () => {
     await expect(page.getByTestId("orbital-boot-overlay")).toBeHidden({ timeout: 5_000 });
     await expect(page.locator("html")).toHaveAttribute("data-orbital-hydrated", "true");
     await expect(page.getByTestId("preview-catalog-shell")).toBeVisible();
+  });
+
+  test("B-10: compressed WASM without Content-Length still boots and fetch stays native", async ({
+    page,
+  }) => {
+    await page.route(PREVIEW_WASM, async (route) => {
+      const response = await route.fetch();
+      const body = gzipSync(await response.body());
+      // Playwright may still add its own Content-Length on fulfill; these checks
+      // hold either way. The point is a compressed body with no server length.
+      await route.fulfill({
+        status: 200,
+        headers: {
+          "content-type": "application/wasm",
+          "content-encoding": "gzip",
+        },
+        body,
+      });
+    });
+
+    await page.goto(previewUrl("/"), { waitUntil: "domcontentloaded" });
+
+    await expect(page.getByTestId("orbital-boot-overlay")).toBeHidden({ timeout: 20_000 });
+    await expect(page.locator("html")).toHaveAttribute("data-orbital-hydrated", "true");
+    await expect(page.getByTestId("preview-catalog-shell")).toBeVisible();
+    const fetchSource = await page.evaluate(() => window.fetch.toString());
+    expect(fetchSource).toContain("[native code]");
+  });
+
+  test("B-11: warm second tab dismisses the overlay without the exit fade", async ({
+    context,
+  }) => {
+    const first = await context.newPage();
+    await first.goto(previewUrl("/"), { waitUntil: "domcontentloaded" });
+    await expect(first.locator("html")).toHaveAttribute("data-orbital-hydrated", "true", {
+      timeout: 15_000,
+    });
+
+    const second = await context.newPage();
+    await second.addInitScript(() => {
+      const w = window as unknown as { __bootExitingSeen?: boolean };
+      w.__bootExitingSeen = false;
+      new MutationObserver((records) => {
+        for (const record of records) {
+          const el = record.target as Element;
+          if (
+            record.attributeName === "data-orbital-boot-exiting" &&
+            el.id === "orbital-boot-overlay" &&
+            el.hasAttribute("data-orbital-boot-exiting")
+          ) {
+            w.__bootExitingSeen = true;
+          }
+        }
+      }).observe(document, {
+        attributes: true,
+        attributeFilter: ["data-orbital-boot-exiting"],
+        subtree: true,
+      });
+    });
+    await second.goto(previewUrl("/"), { waitUntil: "domcontentloaded" });
+
+    await expect(second.locator("html")).toHaveAttribute("data-orbital-hydrated", "true", {
+      timeout: 15_000,
+    });
+    await expect(second.locator("#orbital-boot-overlay")).toHaveCount(0);
+    await expect(second.getByTestId("preview-catalog-shell")).toBeVisible();
+    const exitingSeen = await second.evaluate(
+      () => (window as unknown as { __bootExitingSeen?: boolean }).__bootExitingSeen,
+    );
+    expect(exitingSeen).toBe(false);
+  });
+
+  test("B-12: WASM 404 shows the boot error panel", async ({ page }) => {
+    await page.route(PREVIEW_WASM, (route) =>
+      route.fulfill({ status: 404, contentType: "text/plain", body: "not found" }),
+    );
+    await page.goto(previewUrl("/"), { waitUntil: "domcontentloaded" });
+
+    await expect(page.locator("html")).toHaveAttribute("data-orbital-boot-state", "error", {
+      timeout: 15_000,
+    });
+    await expect(page.getByTestId("orbital-boot-error")).toBeVisible();
+    await expect(page.getByText("Unable to load application")).toBeVisible();
+    await expect(page.getByTestId("orbital-boot-overlay")).toBeVisible();
   });
 });
