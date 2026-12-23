@@ -115,4 +115,15 @@ test.describe("element-picker preview", () => {
     await page.getByTestId("element-picker").getByRole("button", { name: "Cancel" }).click();
     await expect(page.getByTestId("element-picker")).toHaveCount(0);
   });
+
+  test("EP-04 unpickable_label replaces the unavailable chip text", async ({ page }) => {
+    await openComponentPreview(page, "element-picker", "element-picker-custom-label");
+    const section = page.getByTestId("element-picker-custom-label");
+    await section.getByRole("button", { name: "Discuss an element" }).click();
+    await page.getByTestId("discuss-no-anchor").hover();
+    await expect(page.getByTestId("element-picker-chip")).toHaveText("Can't discuss this element");
+    await page.getByTestId("discuss-card").hover();
+    await expect(page.getByTestId("element-picker-chip")).toHaveText("discuss-card");
+    await page.keyboard.press("Escape");
+  });
 });

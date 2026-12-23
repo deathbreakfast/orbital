@@ -75,9 +75,9 @@ pub use floating_button::FloatingButtonVariant;
 pub use form::{
     build_month_grid, compose_time_unix, event_html_element, format_datetime, format_time_value,
     format_unix, get_dropdown_action_from_key, input_event_value, is_datetime_out_of_range,
-    is_day_disabled, listbox_keyboard_event, move_all, move_checked, new_field_id,
-    normalize_reference_date, now_time, parse_datetime, parse_time_input, parse_to_unix,
-    selectable_ids, selected_count, textarea_event_value, to_panel_time, toggle_all,
+    is_day_disabled, is_space_typed_in_input, listbox_keyboard_event, move_all, move_checked,
+    new_field_id, normalize_reference_date, now_time, parse_datetime, parse_time_input,
+    parse_to_unix, selectable_ids, selected_count, textarea_event_value, to_panel_time, toggle_all,
     use_active_descendant, ActiveDescendantController, AutoCompleteSize, BaseButtonGroup,
     BaseCalendar, BaseCheckbox, BaseColorPicker, BaseDatePicker, BaseField, BaseInfoLabel,
     BaseInput, BaseLabel, BaseListbox, BaseNumericStepper, BaseRadio, BaseRadioGroup, BaseSelect,

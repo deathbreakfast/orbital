@@ -61,8 +61,40 @@ test.describe("combobox primitive preview", () => {
     const input = page.getByTestId("combobox-multiselect").locator("input[role='combobox']");
     await input.click();
     await input.press("ArrowDown");
-    await input.press(" ");
+    await input.press("Enter");
     await expect(page.locator(".orbital-combobox-option--selected").first()).toBeVisible();
+  });
+
+  test("CB-space: Space types in a multiselect input instead of selecting", async ({ page }) => {
+    await openComponentPreview(page, "combobox");
+    const wrapper = page.getByTestId("combobox-multiselect");
+    await wrapper.scrollIntoViewIfNeeded();
+    const input = wrapper.locator("input[role='combobox']");
+    await input.click();
+    // Retry the typing until the list has filtered, so a slow hydrate under load can't race the keys.
+    await expect(async () => {
+      await input.fill("");
+      await input.pressSequentially("Dark R");
+      await expect(input).toHaveValue("Dark R");
+      await expect(
+        page.locator(".orbital-combobox-option:not(.orbital-combobox-option--hidden)", { hasText: "Dark Red" }),
+      ).toBeVisible({ timeout: 2_000 });
+    }).toPass();
+    await expect(page.locator(".orbital-combobox-option--selected")).toHaveCount(0);
+    await input.press("ArrowDown");
+    await input.press("Enter");
+    await expect(page.locator(".orbital-combobox-option--selected")).toHaveCount(1);
+  });
+
+  test("CB-space-nomatch: a spaced query with no match types and selects nothing", async ({ page }) => {
+    await openComponentPreview(page, "combobox");
+    const wrapper = page.getByTestId("combobox-multiselect");
+    await wrapper.scrollIntoViewIfNeeded();
+    const input = wrapper.locator("input[role='combobox']");
+    await input.click();
+    await input.pressSequentially("zz yy");
+    await expect(input).toHaveValue("zz yy");
+    await expect(page.locator(".orbital-combobox-option--selected")).toHaveCount(0);
   });
 
   test("CB-07: field label is associated with combobox input", async ({ page }) => {
@@ -126,7 +158,7 @@ test.describe("combobox primitive preview", () => {
     const multiInput = multi.locator("input[role='combobox']");
     await multiInput.click();
     await multiInput.press("ArrowDown");
-    await multiInput.press(" ");
+    await multiInput.press("Enter");
     await multiInput.press("Tab");
     await expect(multiInput).toHaveAttribute("aria-expanded", "false");
     await scan("combobox-clearable-multiselect");
@@ -197,9 +229,9 @@ test.describe("combobox primitive preview", () => {
     const selected = page.locator(".orbital-combobox-option--selected");
     await input.click();
     await input.press("ArrowDown");
-    await input.press(" ");
+    await input.press("Enter");
     await input.press("ArrowDown");
-    await input.press(" ");
+    await input.press("Enter");
     await expect(selected).toHaveCount(2);
 
     await input.press("Escape");
@@ -212,14 +244,14 @@ test.describe("combobox primitive preview", () => {
     await expect(selected).toHaveCount(0);
   });
 
-  test("CB-A7: Escape closes the multiselect listbox after Space-select", async ({ page }) => {
+  test("CB-A7: Escape closes the multiselect listbox after Enter-select", async ({ page }) => {
     await openComponentPreview(page, "combobox");
     const wrapper = page.getByTestId("combobox-clearable-multiselect");
     await wrapper.scrollIntoViewIfNeeded();
     const input = wrapper.locator("input[role='combobox']");
     await input.click();
     await input.press("ArrowDown");
-    await input.press(" ");
+    await input.press("Enter");
     await expect(input).toHaveAttribute("aria-expanded", "true");
 
     await input.press("Escape");
@@ -315,5 +347,72 @@ test.describe("combobox primitive preview", () => {
     await input.press("ArrowDown");
     await input.press("Enter");
     await expect(input).toHaveValue("Small pool");
+  });
+
+  test("CB-12: options replaced after typing: ArrowDown then Enter picks the first current option", async ({ page }) => {
+    await openComponentPreview(page, "combobox");
+    const root = page.getByTestId("combobox-replaced-options");
+    await scrollIntoPreviewView(root);
+    const input = root.locator("input[role='combobox']");
+    await input.click();
+    // "an" matches the recent Banana row, which the search results then replace.
+    await input.fill("an");
+    const listbox = page.locator(".orbital-listbox");
+    await expect(listbox.locator(".orbital-combobox-option[data-value='mango']")).toBeVisible();
+    await expect(listbox.locator(".orbital-combobox-option[data-value='recent:banana']")).toHaveCount(0);
+    // The removed row is no longer the active descendant.
+    await expect(input).not.toHaveAttribute("aria-activedescendant", /.+/);
+    await input.press("ArrowDown");
+    await expect(listbox.locator(".orbital-combobox-option[data-value='banana']"))
+      .toHaveAttribute("data-activedescendant-focusvisible", /.*/);
+    await input.press("Enter");
+    await expect(input).toHaveValue("Banana");
+    await expect(root.getByTestId("combobox-replaced-options-picked")).toHaveText("banana");
+  });
+
+  test("CB-13: options replaced after typing keep the active value when it is still listed", async ({ page }) => {
+    await openComponentPreview(page, "combobox");
+    const root = page.getByTestId("combobox-replaced-options");
+    await scrollIntoPreviewView(root);
+    const input = root.locator("input[role='combobox']");
+    await input.click();
+    await input.fill("an");
+    const listbox = page.locator(".orbital-listbox");
+    const option = (value: string) => listbox.locator(`.orbital-combobox-option[data-value='${value}']`);
+    await expect(option("mango")).toBeVisible();
+    await input.press("ArrowDown");
+    await input.press("ArrowDown");
+    await expect(option("mango")).toHaveAttribute("data-activedescendant-focusvisible", /.*/);
+    // "ang" makes Mango active, then the search answers with a fresh Mango row.
+    await input.press("g");
+    await expect(option("banana")).toHaveCount(0);
+    await expect(option("mango")).toHaveAttribute("data-activedescendant-focusvisible", /.*/);
+    const activeId = await input.getAttribute("aria-activedescendant");
+    expect(activeId).toBeTruthy();
+    await expect(page.locator(`[id="${activeId}"]`)).toHaveAttribute("data-value", "mango");
+    await input.press("Enter");
+    await expect(input).toHaveValue("Mango");
+    await expect(root.getByTestId("combobox-replaced-options-picked")).toHaveText("mango");
+  });
+
+  test("CB-14: the selected slot draws values inline and the control grows to fit", async ({ page }) => {
+    await openComponentPreview(page, "combobox");
+    const root = page.getByTestId("combobox-selected-slot");
+    await scrollIntoPreviewView(root);
+    const control = root.locator(".orbital-combobox");
+    const value = control.locator(".orbital-combobox__value");
+    await expect(value.getByText("red", { exact: true })).toBeVisible();
+    await expect(value.getByText("blue", { exact: true })).toBeVisible();
+    const input = value.locator("input[role='combobox']");
+    await expect(input).toBeVisible();
+    await input.click();
+    for (const name of ["Green", "Yellow", "Purple"]) {
+      await page.locator(".orbital-listbox .orbital-combobox-option", { hasText: name }).click();
+    }
+    await expect(value.getByText("purple", { exact: true })).toBeVisible();
+    const controlBox = (await control.boundingBox())!;
+    const valueBox = (await value.boundingBox())!;
+    expect(controlBox.height).toBeGreaterThanOrEqual(valueBox.height);
+    expect(valueBox.y).toBeGreaterThanOrEqual(controlBox.y);
   });
 });

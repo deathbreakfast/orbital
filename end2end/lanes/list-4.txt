@@ -81,6 +81,9 @@
 [component-preview] › components/data-table-list-view.spec.ts › data-table list view › exposes button semantics when on_row_click is set
 [component-preview] › components/data-table-list-view.spec.ts › data-table list view › fires on_row_click on Enter and Space
 [component-preview] › components/data-table-list-view.spec.ts › data-table list view › does not fire on_row_click when the selection checkbox is clicked
+[component-preview] › components/data-table-list-view.spec.ts › data-table list view › renders column cell views inside list cards
+[component-preview] › components/data-table-list-view.spec.ts › data-table list view › row action button fires its handler and not on_row_click
+[component-preview] › components/data-table-list-view.spec.ts › data-table list view › Enter on a row action button does not fire on_row_click
 [component-preview] › components/discussion-parts.spec.ts › discussion parts preview › image file part renders preview
 [component-preview] › components/discussion-parts.spec.ts › discussion parts preview › download file part renders link
 [component-preview] › components/info-label.spec.ts › info-label primitive preview › IL-01: renders default preview
