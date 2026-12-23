@@ -56,3 +56,23 @@ export async function waitForBootProgress(
   }
   return progress;
 }
+
+export type BootProgressBarSnapshot = {
+  indeterminate: boolean;
+  valuenow: string | null;
+  label: string | null;
+};
+
+/** Read the boot progress bar DOM: indeterminate flag, aria-valuenow and the percent label. */
+export async function readBootProgressBar(page: Page): Promise<BootProgressBarSnapshot | null> {
+  return page.evaluate(() => {
+    const bar = document.querySelector('[data-testid="orbital-boot-progress-bar"]');
+    if (!bar) return null;
+    const label = document.querySelector('[data-testid="orbital-boot-progress-label"]');
+    return {
+      indeterminate: bar.hasAttribute("data-orbital-boot-indeterminate"),
+      valuenow: bar.getAttribute("aria-valuenow"),
+      label: label?.textContent ?? null,
+    };
+  });
+}
