@@ -8,6 +8,7 @@ const VARIANTS = [
   "layout-sidebar-toggle",
   "layout-sidebar-closed",
   "layout-responsive-auto",
+  "layout-drawer-nav",
 ];
 
 test.describe("layout primitive preview", () => {
