@@ -1,4 +1,5 @@
 use leptos::{ev, html, prelude::*};
+use wasm_bindgen::JsCast;
 
 use crate::collection::primitives::{
     default_select_action, use_item_activation, use_item_keyboard, use_item_registration,
@@ -54,10 +55,22 @@ pub fn BaseNavigationItem(
         |_| false,
     );
 
+    // Enter and Space click the row's link or button, so they follow an `href` and run the
+    // item's click handler exactly as a pointer click would. The keyboard hook has already
+    // prevented the native activation, so nothing fires twice.
     let on_select = {
         let collection = collection.clone();
         let item_id = item_id_stored;
-        move || default_select_action(&collection, &item_id.get_value(), false)
+        move || {
+            let control = row_ref
+                .get_untracked()
+                .and_then(|row| row.query_selector("a[href], button").ok().flatten())
+                .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok());
+            match control {
+                Some(control) => control.click(),
+                None => default_select_action(&collection, &item_id.get_value(), false),
+            }
+        }
     };
 
     let on_keydown = use_item_keyboard(

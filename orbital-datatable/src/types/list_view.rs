@@ -8,6 +8,9 @@ pub struct ListViewConfig {
     /// Table width in px below which the card list replaces the grid.
     /// `None` always shows the card list.
     pub breakpoint_px: Option<u32>,
+    /// Column whose `cell_view` fills the card's trailing row-actions slot.
+    /// That column is left out of the secondary fields.
+    pub actions_field: Option<String>,
 }
 
 impl ListViewConfig {
@@ -16,6 +19,7 @@ impl ListViewConfig {
             primary_field: primary_field.into(),
             secondary_fields: Vec::new(),
             breakpoint_px: None,
+            actions_field: None,
         }
     }
 
@@ -39,6 +43,13 @@ impl ListViewConfig {
         self.secondary_fields = fields;
         self
     }
+
+    /// Render `field`'s `cell_view` in the card's trailing row-actions slot,
+    /// usually a [`ColumnType::Actions`](crate::ColumnType::Actions) column of buttons.
+    pub fn with_actions_field(mut self, field: impl Into<String>) -> Self {
+        self.actions_field = Some(field.into());
+        self
+    }
 }
 
 #[cfg(test)]
@@ -57,5 +68,12 @@ mod tests {
         assert!(!c.shows_list_at(None));
         assert!(c.shows_list_at(Some(599.0)));
         assert!(!c.shows_list_at(Some(600.0)));
+    }
+
+    #[test]
+    fn actions_field_defaults_off() {
+        assert_eq!(ListViewConfig::new("a").actions_field, None);
+        let c = ListViewConfig::new("a").with_actions_field("actions");
+        assert_eq!(c.actions_field.as_deref(), Some("actions"));
     }
 }

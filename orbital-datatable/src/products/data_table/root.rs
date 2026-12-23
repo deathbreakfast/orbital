@@ -12,7 +12,7 @@ use super::column_reorder::DataTableColumnDragGhost;
 use super::controlled::wire_controlled_models;
 use super::footer::DataTableFooter;
 use super::grid_keyboard::handle_grid_keydown;
-use super::header::DataTableHeader;
+use super::header::{data_table_colgroup, DataTableHeader};
 use super::infinite_scroll::{
     infinite_scroll_needs_bounded_scroll, DataTableInfiniteScrollController,
 };
@@ -25,7 +25,9 @@ use super::width_observer::use_table_width;
 use crate::core::{provide_chart_binding, use_data_table_context, DataTableProvider};
 use crate::engine::build_page_request;
 use crate::engine::ExportRowScope;
-use crate::engine::{coordinator_begin, coordinator_is_current, ServerFetchCoordinator};
+use crate::engine::{
+    coordinator_begin, coordinator_is_current, load_error_message, ServerFetchCoordinator,
+};
 #[cfg(feature = "hydrate")]
 use crate::engine::{
     scroll_dimensions, scroll_offset_for_column, scroll_offset_for_row, set_scroll_left,
@@ -103,6 +105,7 @@ pub fn DataTableRoot(
         empty_view,
         no_results_view,
         loading_view,
+        error_view,
         row_detail: _,
     } = slots;
 
@@ -125,6 +128,8 @@ pub fn DataTableRoot(
     let server_cursors = StoredValue::new(CursorTrail::default());
     let server_loading = RwSignal::new(false);
     let server_ever_loaded = RwSignal::new(false);
+    let server_error = RwSignal::new(None::<String>);
+    let server_retry = RwSignal::new(0u32);
     let selected = RwSignal::new(init.selection.clone());
     let selection_anchor = RwSignal::new(init.selection.iter().next().cloned());
     let cell_selection = RwSignal::new(CellSelection::default());
@@ -200,11 +205,6 @@ pub fn DataTableRoot(
         infinite_scroll_needs_bounded_scroll(paging, source_kind == DataTableSourceKind::Server);
     let bounded_scroll =
         row_pinning_enabled || height.is_some() || max_height.is_some() || force_bounded_scroll;
-    let list_view_always = features.contains(DataTableFeatures::LIST_VIEW)
-        && list_view
-            .get_value()
-            .is_some_and(|config| config.breakpoint_px.is_none());
-    let horizontal_scroll = !bounded_scroll && !list_view_always;
 
     let table_state = DataTableTableState {
         columns,
@@ -276,6 +276,8 @@ pub fn DataTableRoot(
         server_cursors,
         server_loading,
         server_ever_loaded,
+        server_error,
+        server_retry,
         paging,
         selected,
         selection_anchor,
@@ -323,6 +325,9 @@ pub fn DataTableRoot(
         loading_style,
         has_loading_view: loading_view.is_some(),
     };
+    // The card list never scrolls sideways, and a breakpoint list view switches on resize.
+    let horizontal_scroll =
+        Signal::derive(move || !bounded_scroll && !table_state.list_view_enabled());
 
     wire_controlled_models(
         table_state,
@@ -515,6 +520,7 @@ pub fn DataTableRoot(
     if server_paged {
         if let Some(fetcher) = data_source.get_value().server_fetcher() {
             let fetcher_stored = StoredValue::new(fetcher);
+            let last_retry = StoredValue::new(0u32);
 
             Effect::new(move |_| {
                 let _ = quick_search.get();
@@ -540,6 +546,12 @@ pub fn DataTableRoot(
                 let _ = quick_search.get();
                 let _ = page_size.get();
                 let refresh = refresh_signal.get();
+                // Try again re-sends the same request, so it must get past the dedupe.
+                let retry = server_retry.get();
+                if last_retry.get_value() != retry {
+                    last_retry.set_value(retry);
+                    fetch_coordinator.update(|c| c.clear_dedupe());
+                }
                 let offset = server_offset.get();
                 let limit = page_size.get() as u32;
                 let fetcher = fetcher_stored.get_value();
@@ -589,9 +601,12 @@ pub fn DataTableRoot(
                             );
                             table_state.sync_processed_dataset_server_page();
                             server_ever_loaded.set(true);
+                            server_error.set(None);
                             render_key.update(|k| *k += 1);
                         }
-                        Err(_) if coordinator_is_current(fetch_coordinator, gen) => {
+                        Err(err) if coordinator_is_current(fetch_coordinator, gen) => {
+                            // Keep the error so the rows area says why it's empty.
+                            server_error.set(Some(load_error_message(&err)));
                             server_has_more.set(false);
                             processed.set(Vec::new());
                             table_state.sync_processed_dataset_server_page();
@@ -771,6 +786,7 @@ pub fn DataTableRoot(
                                 empty_view=empty_view
                                 no_results_view=no_results_view
                                 loading_view=loading_view
+                                error_view=error_view
                             />
                         </div>
                         {match footer_slot {
@@ -821,6 +837,7 @@ fn DataTableMain(state: DataTableTableState) -> impl IntoView {
             }
             view! {
                 <Table>
+                    {data_table_colgroup(state)}
                     <DataTableHeader state=state />
                     <DataTableBody state=state />
                 </Table>

@@ -18,6 +18,7 @@ pub mod floating_actions_menu;
 pub mod menu;
 pub mod overflow;
 pub mod popover;
+pub mod sheet_dialog;
 pub mod spotlight;
 pub mod toolbar;
 pub mod tooltip;
@@ -58,6 +59,7 @@ pub use popover::{
     Popover, PopoverAppearance, PopoverConfig, PopoverLifecycle, PopoverPosition, PopoverSize,
     PopoverTrigger, PopoverTriggerType,
 };
+pub use sheet_dialog::{SheetDialog, SheetStep};
 pub use spotlight::{
     ElementPicker, SpotlightActions, SpotlightBackdrop, SpotlightBody, SpotlightFooter,
     SpotlightHeader, SpotlightMedia, SpotlightPopover, SpotlightTip, SpotlightTour,
@@ -90,6 +92,8 @@ pub use navigation::NAVIGATION_PREVIEW_REGISTRATION;
 pub use overflow::OVERFLOW_PREVIEW_REGISTRATION;
 #[cfg(feature = "preview")]
 pub use popover::POPOVER_PREVIEW_REGISTRATION;
+#[cfg(feature = "preview")]
+pub use sheet_dialog::SHEETDIALOG_PREVIEW_REGISTRATION;
 #[cfg(feature = "preview")]
 pub use spotlight::{
     ELEMENTPICKER_PREVIEW_REGISTRATION, SPOTLIGHTPOPOVER_PREVIEW_REGISTRATION,

@@ -58,4 +58,12 @@ test.describe("navigation primitive preview", () => {
       .analyze();
     expect(results.violations.map((v) => v.id)).toEqual([]);
   });
+
+  test("Enter on a focused href item follows the link", async ({ page }) => {
+    await openComponentPreview(page, "navigation", "navigation-links");
+    const link = page.getByTestId("navigation-links").getByRole("link", { name: "Documentation" });
+    await link.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/docs$/);
+  });
 });
