@@ -108,6 +108,29 @@ pub struct EmptyStateCallToAction {
 /// }
 /// ```
 ///
+/// ## Dynamic Text
+/// Message and description built from page state, here the selected subject. Use when the empty state should name the subject, topic or search term the user is looking at.
+/// <!-- preview -->
+/// ```rust
+/// use leptos::prelude::*;
+/// use {Button, Flex, FlexGap};
+///
+/// let subject = RwSignal::new("Turnout chart".to_string());
+/// view! {
+///     <div data-testid="empty-state-dynamic">
+///         <Flex gap=FlexGap::Small>
+///             <Button on:click=move |_| subject.set("Turnout chart".into())>"Turnout chart"</Button>
+///             <Button on:click=move |_| subject.set("Budget table".into())>"Budget table"</Button>
+///         </Flex>
+///         <EmptyState
+///             message=Signal::derive(move || format!("No threads on {} here", subject.get()))
+///             description="Threads you start on it appear here."
+///             icon=icondata::AiMessageOutlined
+///         />
+///     </div>
+/// }
+/// ```
+///
 /// ## Multiple Variants
 /// Side-by-side cards showing message-only, with description, and with icon configurations. Use to compare density and pick the right empty-state treatment for each surface.
 /// <!-- preview -->
@@ -142,11 +165,14 @@ pub struct EmptyStateCallToAction {
 )]
 #[component]
 pub fn EmptyState(
-    /// Short headline (e.g. "No tasks" or "No jobs match your filters")
-    message: &'static str,
-    /// Optional longer description
-    #[prop(optional)]
-    description: Option<&'static str>,
+    /// Short headline (e.g. "No tasks" or "No jobs match your filters"). Takes a literal,
+    /// a `String`, or a signal when the text names the current subject, topic or query.
+    #[prop(into)]
+    message: Signal<String>,
+    /// Optional longer description. Accepts the same types as `message`; nothing renders
+    /// when it's unset or empty.
+    #[prop(optional, into)]
+    description: MaybeProp<String>,
     /// Optional icon displayed above the message
     #[prop(optional)]
     icon: Option<icondata_core::Icon>,
@@ -279,8 +305,8 @@ pub fn EmptyState(
                     <Icon icon=i />
                 </Flex>
             })}
-            <Subtitle2 block=true class=class_names.orbital_empty_state_message>{message}</Subtitle2>
-            {description.map(|d| view! { <Body1 block=true class=class_names.orbital_empty_state_description>{d}</Body1> })}
+            <Subtitle2 block=true class=class_names.orbital_empty_state_message>{move || message.get()}</Subtitle2>
+            {move || description.get().filter(|d| !d.is_empty()).map(|d| view! { <Body1 block=true class=class_names.orbital_empty_state_description>{d}</Body1> })}
             {call_to_action.map(|slot| view! {
                 <Flex justify=FlexJustify::Center gap=FlexGap::Small class=class_names.orbital_empty_state_call_to_action>
                     {(slot.children)()}

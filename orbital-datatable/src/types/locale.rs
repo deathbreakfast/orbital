@@ -23,10 +23,20 @@ pub struct DataTableLocale {
     pub no_results: String,
     /// Loading overlay label.
     pub loading: String,
+    /// Title of the default load-error view when the server fetch fails.
+    pub load_failed: String,
+    /// Button in the default load-error view that fetches the page again.
+    pub retry: String,
     /// Infinite scroll end-of-list message.
     pub infinite_end: String,
     /// Quick search input placeholder.
     pub quick_search_placeholder: String,
+    /// Filter panel trigger button and toolbar overflow menu item.
+    pub filter_trigger: String,
+    /// Title of the filter panel.
+    pub filter_title: String,
+    /// Label of the AND/OR selector in the filter panel.
+    pub filter_match: String,
     /// Filter panel button that applies the drafted rules.
     pub filter_apply: String,
     /// Filter panel button that clears every filter rule.
@@ -44,8 +54,13 @@ impl Default for DataTableLocale {
             no_rows: "No rows".to_string(),
             no_results: "No rows match your filters.".to_string(),
             loading: "Loading".to_string(),
+            load_failed: "Couldn't load rows".to_string(),
+            retry: "Try again".to_string(),
             infinite_end: "End of list".to_string(),
             quick_search_placeholder: "Search".to_string(),
+            filter_trigger: "Filters".to_string(),
+            filter_title: "Filter rows".to_string(),
+            filter_match: "Match".to_string(),
             filter_apply: "Apply".to_string(),
             filter_clear: "Clear".to_string(),
             filter_add_rule: "Add filter".to_string(),
@@ -85,6 +100,14 @@ impl DataTableLocale {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn filter_panel_defaults() {
+        let locale = DataTableLocale::default();
+        assert_eq!(locale.filter_trigger, "Filters");
+        assert_eq!(locale.filter_title, "Filter rows");
+        assert_eq!(locale.filter_match, "Match");
+    }
 
     #[test]
     fn format_pagination_range_default() {

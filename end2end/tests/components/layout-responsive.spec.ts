@@ -60,4 +60,25 @@ test.describe("layout responsive sidebar", () => {
       timeout: 10_000,
     });
   });
+
+  test("LAY-MOB-05: phone drawer takes a tap as soon as it opens", async ({ page }) => {
+    await setViewportPreset(page, "phone");
+    await openComponentPreview(page, "layout", "layout-drawer-nav");
+    const host = page.getByTestId("layout-drawer-nav");
+    await host.getByTestId("layout-sidebar-toggle").getByRole("button").click();
+    // No wait for the slide-in: a real click straight away, as a user tapping fast would.
+    await page.getByTestId("layout-sidebar-drawer").getByRole("button", { name: "Topics" }).click();
+    await expect(page.getByTestId("layout-drawer-nav-result")).toHaveText("Topics");
+  });
+
+  test("NAV-KBD-01: Enter on a focused drawer item activates it", async ({ page }) => {
+    await setViewportPreset(page, "phone");
+    await openComponentPreview(page, "layout", "layout-drawer-nav");
+    const host = page.getByTestId("layout-drawer-nav");
+    await host.getByTestId("layout-sidebar-toggle").getByRole("button").click();
+    const item = page.getByTestId("layout-sidebar-drawer").getByRole("button", { name: "Subjects" });
+    await item.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("layout-drawer-nav-result")).toHaveText("Subjects");
+  });
 });

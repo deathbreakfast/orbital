@@ -300,6 +300,64 @@ use crate::ScrollArea;
 ///     </div>
 /// }
 /// ```
+///
+/// ## Navigation in the phone drawer
+/// Real [`NavigationItem`](crate::NavigationItem) rows in the sidebar. On a phone-width viewport they open in the overlay drawer, which takes a tap or Enter as soon as it opens.
+/// <!-- preview -->
+/// ```rust
+/// use crate::{
+///     AppBar, AppBarLeading, AppBarMaterial, AppBarPosition, Layout, LayoutHeader, LayoutMain,
+///     LayoutSidebar, LayoutSidebarToggle, MaterialCorners, MaterialElevation, MaterialVariant, Navigation,
+///     NavigationBody, NavigationConfig, NavigationItem, NavigationItemConfig, SidebarPresentation, Title3,
+/// };
+/// let sidebar_open = RwSignal::new(false);
+/// let selected = RwSignal::new(None::<String>);
+/// let open = RwSignal::new(vec![] as Vec<String>);
+/// let visited = RwSignal::new(String::new());
+/// view! {
+///     <div data-testid="layout-drawer-nav" style="height: 240px; border: 1px solid var(--orb-color-border-subtle); overflow: hidden;">
+///         <Layout
+///             overlay_header=true
+///             sidebar_open=sidebar_open
+///             sidebar_presentation=SidebarPresentation::Auto
+///             page_scrollport=false
+///         >
+///             <LayoutHeader slot>
+///                 <AppBar position=AppBarPosition::Sticky>
+///                     <AppBarMaterial variant=MaterialVariant::Solid elevation=MaterialElevation::Flat corners=MaterialCorners::Square slot />
+///                     <AppBarLeading slot>
+///                         <LayoutSidebarToggle />
+///                         <Title3>"Drawer navigation"</Title3>
+///                     </AppBarLeading>
+///                 </AppBar>
+///             </LayoutHeader>
+///             <LayoutSidebar slot>
+///                 <Navigation config=NavigationConfig::new().with_selected_value(selected).with_open_categories(open)>
+///                     <NavigationBody slot>
+///                         <NavigationItem
+///                             config=NavigationItemConfig::new("topics")
+///                                 .with_on_click(Callback::new(move |_| visited.set("Topics".into())))
+///                             icon=icondata::AiTagsOutlined
+///                         >
+///                             "Topics"
+///                         </NavigationItem>
+///                         <NavigationItem
+///                             config=NavigationItemConfig::new("subjects")
+///                                 .with_on_click(Callback::new(move |_| visited.set("Subjects".into())))
+///                             icon=icondata::AiAppstoreOutlined
+///                         >
+///                             "Subjects"
+///                         </NavigationItem>
+///                     </NavigationBody>
+///                 </Navigation>
+///             </LayoutSidebar>
+///             <LayoutMain slot>
+///                 <p data-testid="layout-drawer-nav-result" style="padding: 12px;">{move || visited.get()}</p>
+///             </LayoutMain>
+///         </Layout>
+///     </div>
+/// }
+/// ```
 #[component_doc(
     category = "Shell",
     preview_slug = "layout",

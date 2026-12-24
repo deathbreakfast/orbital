@@ -58,6 +58,37 @@ test.describe("data-table list view", () => {
     await expect(preview.getByTestId("data-table-list-view-log")).toHaveText("");
   });
 
+  test("renders column cell views inside list cards", async ({ page }) => {
+    await openComponentPreview(page, "data-table-advanced", "data-table-list-view-cells-preview");
+    const preview = page.getByTestId("data-table-list-view-cells-preview");
+    await preview.scrollIntoViewIfNeeded();
+
+    const card = preview.getByTestId("data-table-list-card-1");
+    await expect(card.getByTestId("data-table-list-persona-1")).toContainText("Ada Lovelace");
+    await expect(card.getByTestId("data-table-list-role-1")).toHaveText("Engineer");
+  });
+
+  test("row action button fires its handler and not on_row_click", async ({ page }) => {
+    await openComponentPreview(page, "data-table-advanced", "data-table-list-view-cells-preview");
+    const preview = page.getByTestId("data-table-list-view-cells-preview");
+    await preview.scrollIntoViewIfNeeded();
+
+    const actions = preview.getByTestId("data-table-list-actions-1");
+    await expect(actions.getByTestId("data-table-list-edit-1")).toBeVisible();
+    await actions.getByTestId("data-table-list-edit-1").click();
+    await expect(preview.getByTestId("data-table-list-view-cells-log")).toHaveText("edit:1");
+  });
+
+  test("Enter on a row action button does not fire on_row_click", async ({ page }) => {
+    await openComponentPreview(page, "data-table-advanced", "data-table-list-view-cells-preview");
+    const preview = page.getByTestId("data-table-list-view-cells-preview");
+    await preview.scrollIntoViewIfNeeded();
+
+    await preview.getByTestId("data-table-list-edit-2").focus();
+    await page.keyboard.press("Enter");
+    await expect(preview.getByTestId("data-table-list-view-cells-log")).toHaveText("edit:2");
+  });
+
   test("switches to cards below the breakpoint without horizontal scroll", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openComponentPreview(page, "data-table-advanced", "data-table-list-breakpoint-preview");
