@@ -3,6 +3,10 @@
 //! All markup and styles are SSR-safe (no WASM or hydrated Leptos components).
 //! Call [`hide_boot_loader`] from the app `hydrate()` entrypoint immediately after
 //! `leptos::mount::hydrate_body(...)`.
+//!
+//! The inline script leaves `window.fetch` alone, so wasm-bindgen gets the browser's own
+//! `Response`: the module compiles while it downloads and warm tabs reuse V8's WASM code
+//! cache. The WASM step is tracked through Resource Timing and shows an indeterminate bar.
 
 use leptos::prelude::*;
 use orbital_core_components::feedback::dialog::dialog_styles;
@@ -245,6 +249,21 @@ html[data-orbital-boot-state="error"] .orbital-boot-error {
   margin-block-end: var(--orb-space-block-md, 12px);
 }
 
+/* WASM step: no byte counts (the loader leaves fetch alone), so the bar sweeps. */
+.orbital-progress-bar[data-orbital-boot-indeterminate] .orbital-progress-bar__bar {
+  width: 30% !important;
+  animation: orbital-boot-indeterminate 1.2s ease-in-out infinite;
+}
+
+@keyframes orbital-boot-indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(333%);
+  }
+}
+
 @keyframes orbital-boot-spin {
   to {
     transform: rotate(360deg);
@@ -257,6 +276,12 @@ html[data-orbital-boot-state="error"] .orbital-boot-error {
     border-top-color: var(--orb-color-brand-bg, #1a6f94);
     opacity: 0.85;
   }
+
+  .orbital-progress-bar[data-orbital-boot-indeterminate] .orbital-progress-bar__bar {
+    width: 100% !important;
+    animation: none;
+    opacity: 0.5;
+  }
 }
 "#;
 
@@ -267,6 +292,8 @@ const BOOT_LOADER_SCRIPT: &str = r#"
   var bootFailed = false;
   var wasmAssets = {};
   var wasmCompleted = {};
+  var wasmEntries = {};
+  var WARM_BOOT_MS = 1000;
   var headObserver = null;
   var bootExiting = false;
   var bootStartTime = performance.now();
@@ -299,33 +326,7 @@ const BOOT_LOADER_SCRIPT: &str = r#"
     var completed = 0;
     for (var i = 0; i < STEP_IDS.length; i++) {
       var id = STEP_IDS[i];
-      if (id === "wasm") {
-        if (stepStates.wasm === "complete") {
-          completed += 1;
-        } else {
-          var loaded = 0;
-          var totalBytes = 0;
-          for (var url in wasmAssets) {
-            if (!Object.prototype.hasOwnProperty.call(wasmAssets, url)) continue;
-            loaded += wasmAssets[url].loaded || 0;
-            totalBytes += wasmAssets[url].total || 0;
-          }
-          if (totalBytes > 0) {
-            completed += Math.min(1, loaded / totalBytes);
-          } else {
-            var expected = 0;
-            var done = 0;
-            for (var wasmUrl in wasmCompleted) {
-              if (!Object.prototype.hasOwnProperty.call(wasmCompleted, wasmUrl)) continue;
-              expected += 1;
-              if (wasmCompleted[wasmUrl]) done += 1;
-            }
-            if (expected > 0) {
-              completed += done / expected;
-            }
-          }
-        }
-      } else if (stepStates[id] === "complete") {
+      if (stepStates[id] === "complete") {
         completed += 1;
       }
     }
@@ -425,6 +426,12 @@ const BOOT_LOADER_SCRIPT: &str = r#"
     }
     if (bar) {
       bar.setAttribute("aria-valuenow", String(percent));
+      // No byte counts during the WASM step: the bar sweeps instead.
+      if (stepStates.wasm === "active") {
+        bar.setAttribute("data-orbital-boot-indeterminate", "");
+      } else {
+        bar.removeAttribute("data-orbital-boot-indeterminate");
+      }
     }
     if (label) {
       label.textContent = percent + "%";
@@ -624,31 +631,23 @@ const BOOT_LOADER_SCRIPT: &str = r#"
     );
   }
 
-  function registerWasmUrl(url) {
-    if (!url || wasmAssets[url]) return;
-    wasmAssets[url] = { loaded: 0, total: 0 };
+  function absoluteUrl(url) {
+    try {
+      return new URL(url, location.href).href;
+    } catch (e) {
+      return url;
+    }
   }
 
-  function updateWasmBytes(url, loaded, total) {
-    if (!wasmAssets[url]) {
-      registerWasmUrl(url);
-    }
-    wasmAssets[url].loaded = loaded;
-    if (total > 0) {
-      wasmAssets[url].total = total;
-    }
-    if (stepStates.wasm === "pending" || stepStates.wasm === "active") {
-      publishProgress();
-    }
+  function registerWasmUrl(url) {
+    if (!url) return;
+    url = absoluteUrl(url);
+    if (wasmAssets[url]) return;
+    wasmAssets[url] = true;
   }
 
   function onWasmFetchComplete(url) {
-    wasmCompleted[url] = true;
-    if (wasmAssets[url]) {
-      var total = wasmAssets[url].total || wasmAssets[url].loaded;
-      wasmAssets[url].loaded = total;
-      wasmAssets[url].total = total;
-    }
+    wasmCompleted[absoluteUrl(url)] = true;
     maybeCompleteWasm();
     publishProgress();
   }
@@ -705,72 +704,50 @@ const BOOT_LOADER_SCRIPT: &str = r#"
     maybeCompleteWasm();
   }
 
-  var originalFetch = window.fetch;
-  window.fetch = function (input, init) {
-    var url =
-      typeof input === "string"
-        ? input
-        : input && typeof input.url === "string"
-          ? input.url
-          : "";
-    if (!isHydrated() && /\.wasm(\?|$)/i.test(url)) {
-      registerWasmUrl(url);
-      if (stepStates.styles === "complete" && stepStates.wasm !== "complete") {
-        activateStep("wasm");
-      }
-      return originalFetch.apply(this, arguments).then(function (response) {
-        if (!response.ok) {
-          showOrbitalBootError();
-          return response;
-        }
-        var contentLength = parseInt(response.headers.get("Content-Length") || "0", 10);
-        if (contentLength > 0 && response.body && response.body.getReader) {
-          var reader = response.body.getReader();
-          var loaded = 0;
-          wasmAssets[url] = wasmAssets[url] || { loaded: 0, total: contentLength };
-          wasmAssets[url].total = contentLength;
-          var stream = new ReadableStream({
-            pull: function (controller) {
-              return reader.read().then(function (result) {
-                if (result.done) {
-                  controller.close();
-                  onWasmFetchComplete(url);
-                  return;
-                }
-                loaded += result.value.byteLength;
-                updateWasmBytes(url, loaded, contentLength);
-                controller.enqueue(result.value);
-              });
-            },
-          });
-          return new Response(stream, {
-            status: response.status,
-            statusText: response.statusText,
-            headers: response.headers,
-          });
-        }
-        return response.arrayBuffer().then(function (buffer) {
-          updateWasmBytes(url, buffer.byteLength, buffer.byteLength);
-          onWasmFetchComplete(url);
-          return new Response(buffer, {
-            status: response.status,
-            statusText: response.statusText,
-            headers: response.headers,
-          });
-        });
-      }).catch(function (err) {
-        // Navigations / Playwright reloads abort in-flight wasm fetches.
-        // That is not a terminal boot failure — leave state alone so a retry can recover.
-        var name = (err && err.name) || "";
-        var message = (err && (err.message || String(err))) || "";
-        if (name !== "AbortError" && !/aborted/i.test(message)) {
-          showOrbitalBootError();
-        }
-        throw err;
-      });
+  // The loader never wraps window.fetch: wasm-bindgen must receive the
+  // browser's own Response so WebAssembly.instantiateStreaming can compile
+  // while bytes arrive and V8 can use its WASM code cache on warm loads.
+  // Resource Timing tells us when each .wasm download finished instead.
+  function onWasmResourceEntry(entry) {
+    var url = entry && entry.name;
+    if (!url || !/\.wasm(\?|$)/i.test(url)) return;
+    if (isHydrated()) return;
+    wasmEntries[url] = { transferSize: entry.transferSize };
+    if (typeof entry.responseStatus === "number" && entry.responseStatus >= 400) {
+      showOrbitalBootError();
+      return;
     }
-    return originalFetch.apply(this, arguments);
-  };
+    registerWasmUrl(url);
+    onWasmFetchComplete(url);
+  }
+
+  function watchWasmResources() {
+    if (typeof PerformanceObserver !== "function") return;
+    function onList(list) {
+      list.getEntries().forEach(onWasmResourceEntry);
+    }
+    try {
+      new PerformanceObserver(onList).observe({ type: "resource", buffered: true });
+    } catch (e) {
+      try {
+        new PerformanceObserver(onList).observe({ entryTypes: ["resource"] });
+        performance.getEntriesByType("resource").forEach(onWasmResourceEntry);
+      } catch (e2) {}
+    }
+  }
+
+  // Warm loads (fast boot, or every .wasm served from cache) skip the exit fade.
+  function isWarmBoot() {
+    if (performance.now() <= WARM_BOOT_MS) return true;
+    var urls = Object.keys(wasmEntries);
+    if (urls.length === 0) return false;
+    for (var i = 0; i < urls.length; i++) {
+      if (wasmEntries[urls[i]].transferSize !== 0) return false;
+    }
+    return true;
+  }
+
+  watchWasmResources();
 
   function observeHead() {
     if (headObserver || !document.head) return;
@@ -847,7 +824,7 @@ const BOOT_LOADER_SCRIPT: &str = r#"
       return;
     }
 
-    if (prefersReducedMotion()) {
+    if (prefersReducedMotion() || isWarmBoot()) {
       finalizeDismiss();
       return;
     }
@@ -956,7 +933,11 @@ const BOOT_STEPS: &[(&str, &str)] = &[
     ("hydrate", "Starting application"),
 ];
 
-/// Inline critical CSS and a WASM/script load error listener for the boot overlay.
+/// Inline critical CSS and the boot progress script for the boot overlay.
+///
+/// The script watches script, stylesheet and `.wasm` loads (the last through a
+/// `PerformanceObserver` on resource entries, without wrapping `fetch`) and shows the
+/// error panel when one fails.
 ///
 /// Wire into the document `<head>` after [`super::OrbitalFirstPaintHeadAssets`] and
 /// **before** `<HydrationScripts>`.
@@ -1155,6 +1136,8 @@ pub fn OrbitalBootOverlay(
 ///
 /// Completes the hydrate boot step, then runs the exit fade via
 /// `__orbitalBootDismissOverlay` (sets `data-orbital-hydrated` after the animation).
+/// Warm loads skip the fade and remove the overlay at once: boot finished within about
+/// 1 s of navigation start, or every `.wasm` came from cache (`transferSize` of 0).
 /// Call immediately after `leptos::mount::hydrate_body(...)` in every app `hydrate()` entrypoint.
 #[cfg(feature = "hydrate")]
 pub fn hide_boot_loader() {
@@ -1231,6 +1214,24 @@ mod tests {
         assert!(BOOT_LOADER_SCRIPT.contains("wasm_split_manifest"));
         assert!(BOOT_LOADER_SCRIPT.contains("isSameOriginUrl"));
         assert!(BOOT_LOADER_SCRIPT.contains("isAppOwnedResource"));
+    }
+
+    #[test]
+    fn boot_loader_script_leaves_fetch_native() {
+        assert!(!BOOT_LOADER_SCRIPT.contains("window.fetch ="));
+        assert!(!BOOT_LOADER_SCRIPT.contains("originalFetch"));
+        assert!(!BOOT_LOADER_SCRIPT.contains("new Response("));
+    }
+
+    #[test]
+    fn boot_loader_script_tracks_wasm_with_resource_timing() {
+        assert!(BOOT_LOADER_SCRIPT.contains("PerformanceObserver"));
+        assert!(BOOT_LOADER_SCRIPT.contains(r#"type: "resource", buffered: true"#));
+        assert!(BOOT_LOADER_SCRIPT.contains("responseStatus >= 400"));
+        assert!(BOOT_LOADER_SCRIPT.contains("transferSize !== 0"));
+        assert!(BOOT_LOADER_SCRIPT.contains("isWarmBoot"));
+        assert!(BOOT_LOADER_SCRIPT.contains("data-orbital-boot-indeterminate"));
+        assert!(BOOT_LOADER_CSS.contains("[data-orbital-boot-indeterminate]"));
     }
 
     #[test]

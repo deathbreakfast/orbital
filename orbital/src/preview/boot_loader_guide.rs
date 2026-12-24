@@ -140,9 +140,11 @@ pub fn BootLoaderGuidePreview() -> impl IntoView {
                 <code>"#orbital-boot-overlay"</code>
                 " until hydration completes. Completed steps show frozen durations on the right; the active step shows live elapsed time; pending steps show "
                 <code>"—"</code>
-                ". On success, the backdrop fades out and the modal card fades with a slight scale (motion-aligned exit); "
+                ". The WebAssembly step shows an indeterminate bar: the loader leaves "
+                <code>"fetch"</code>
+                " untouched so the browser can compile the module while it downloads and reuse its code cache on later visits. On success, the backdrop fades out and the modal card fades with a slight scale (motion-aligned exit). Warm loads, where boot finished within about a second or the WASM came from cache, remove the overlay without the fade; "
                 <code>"prefers-reduced-motion"</code>
-                " skips the animation."
+                " skips the animation too."
             </Body1>
             <BootLoaderLoadingDemo />
 
