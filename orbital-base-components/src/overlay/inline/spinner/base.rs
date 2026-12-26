@@ -40,7 +40,10 @@ pub fn BaseSpinner(
     // `aria-labelledby` both read this signal, so they always agree.
     let id = RwSignal::new(None::<String>);
     Effect::new(move |_| {
-        id.set(Some(format!("orbital-spinner-label-{}", crate::new_field_id())));
+        id.set(Some(format!(
+            "orbital-spinner-label-{}",
+            crate::new_field_id()
+        )));
     });
     let spinner_label = label;
     let children_flag = children.is_some();
