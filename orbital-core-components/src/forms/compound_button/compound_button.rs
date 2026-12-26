@@ -77,12 +77,19 @@ use super::styles::compound_button_styles;
 )]
 #[component]
 pub fn CompoundButton(
+    /// Extra CSS class names merged onto the root element.
     #[prop(optional, into)] class: MaybeProp<String>,
+    /// Button appearance.
     #[prop(optional, into)] appearance: Signal<ButtonAppearance>,
+    /// Button shape.
     #[prop(optional, into)] shape: Signal<ButtonShape>,
+    /// Button size.
     #[prop(optional, into)] size: Signal<ButtonSize>,
+    /// Prevents interaction. Default `false`.
     #[prop(optional, into)] disabled: Signal<bool>,
+    /// Keeps the button focusable while disabled. Default `false`.
     #[prop(optional, into)] disabled_focusable: Signal<bool>,
+    /// Icon shown in the button.
     #[prop(optional, into)] icon: MaybeProp<Icon>,
     /// Whether the icon leads or trails the two-line label block.
     #[prop(optional, into)]
@@ -90,7 +97,9 @@ pub fn CompoundButton(
     /// Supporting description line; both lines form the accessible name — keep concise.
     #[prop(optional, into)]
     secondary_content: MaybeProp<String>,
+    /// Called when the primary segment is clicked.
     #[prop(optional)] on_click: Option<Callback<leptos::ev::MouseEvent>>,
+    /// Tour steps.
     children: Children,
 ) -> impl IntoView {
     inject_style("orbital-compound-button", compound_button_styles());

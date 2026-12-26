@@ -185,7 +185,9 @@ pub fn Box(
     /// Elevation shadow token.
     #[prop(optional, into)]
     shadow: MaybeProp<Shadow>,
-    #[prop(optional)] children: Option<Children>,
+    /// Content placed inside the box.
+    #[prop(optional)]
+    children: Option<Children>,
 ) -> impl IntoView {
     let (style_sheet, class_names) = inline_style_sheet_values! {
         .BoxRoot {
