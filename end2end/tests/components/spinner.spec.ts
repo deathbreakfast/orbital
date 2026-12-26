@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import { openComponentPreview } from "../lib/preview/navigation";
 test.describe("spinner primitive preview", () => {
 
@@ -65,5 +66,22 @@ test.describe("spinner primitive preview", () => {
       (el) => getComputedStyle(el).animationName,
     );
     expect(animation).not.toBe("none");
+  });
+
+  test("SP-07: hydrated labelled spinners point aria-labelledby at their label", async ({ page }) => {
+    await openComponentPreview(page, "spinner");
+    for (const testId of ["spinner-labeled", "spinner-children"]) {
+      const host = page.getByTestId(testId);
+      await host.scrollIntoViewIfNeeded();
+      const spinner = host.getByRole("progressbar");
+      const labelledby = await spinner.getAttribute("aria-labelledby");
+      expect(labelledby).toBeTruthy();
+      await expect(spinner.locator(`[id="${labelledby}"]`)).toHaveCount(1);
+      const results = await new AxeBuilder({ page })
+        .include(`[data-testid='${testId}']`)
+        .withRules(["aria-progressbar-name"])
+        .analyze();
+      expect(results.violations).toEqual([]);
+    }
   });
 });
