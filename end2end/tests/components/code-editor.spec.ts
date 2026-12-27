@@ -7,6 +7,7 @@ const EXAMPLES = [
   "code-editor-error",
   "code-editor-readonly",
   "code-editor-field",
+  "code-editor-submit",
 ];
 
 function editor(page: Page, testId = "code-editor-preview"): Locator {
@@ -125,6 +126,20 @@ test.describe("code editor preview", () => {
     const preview = (await editor(page).locator(".orbital-code-editor__frame").boundingBox())!.height;
     // Five starting rows against the four-line default example.
     expect(height).toBeGreaterThan(preview);
+  });
+
+  test("CE-09: Ctrl+Enter calls on_submit, plain Enter does not", async ({ page }) => {
+    await openComponentPreview(page, "code-editor");
+    const box = editor(page, "code-editor-submit");
+    await box.scrollIntoViewIfNeeded();
+    const count = page.getByTestId("code-editor-submit-count");
+    await expect(count).toHaveText("Runs: 0");
+    const textarea = box.getByLabel("Query");
+    await textarea.focus();
+    await textarea.press("Enter");
+    await expect(count).toHaveText("Runs: 0");
+    await textarea.press("Control+Enter");
+    await expect(count).toHaveText("Runs: 1");
   });
 
   test("CE-08: shows documented examples", async ({ page }) => {

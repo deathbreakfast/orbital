@@ -159,6 +159,26 @@ struct CompletionAnchor {
 ///     </div>
 /// }
 /// ```
+///
+/// ## Submit shortcut
+/// `on_submit` runs when the user presses Ctrl+Enter or Cmd+Enter, for example to refresh a query preview.
+/// <!-- preview -->
+/// ```rust
+/// use crate::{CodeEditor, CodeGrammar};
+/// let value = RwSignal::new("SELECT 1".to_string());
+/// let runs = RwSignal::new(0);
+/// view! {
+///     <div data-testid="code-editor-submit">
+///         <CodeEditor
+///             value=value
+///             grammar=CodeGrammar::keywords(["SELECT"])
+///             aria_label="Query"
+///             on_submit=Callback::new(move |_| runs.update(|n| *n += 1))
+///         />
+///         <p data-testid="code-editor-submit-count">{move || format!("Runs: {}", runs.get())}</p>
+///     </div>
+/// }
+/// ```
 #[component_doc(
     category = "Inputs",
     preview_slug = "code-editor",
@@ -184,6 +204,9 @@ pub fn CodeEditor(
     /// Starting height in lines; the editor grows past it as lines are added. Default 3.
     #[prop(default = 3)]
     min_rows: u32,
+    /// Called when the user presses Ctrl+Enter or Cmd+Enter. Ignored while `readonly`. Default none.
+    #[prop(optional, into)]
+    on_submit: Option<Callback<()>>,
     /// Accessible name for the textarea when there is no wrapping [`Field`](crate::Field) label.
     #[prop(optional, into)]
     aria_label: MaybeProp<String>,
@@ -306,6 +329,15 @@ pub fn CodeEditor(
     };
 
     let on_keydown = move |ev: ev::KeyboardEvent| {
+        if ev.key() == "Enter" && (ev.ctrl_key() || ev.meta_key()) {
+            if let Some(submit) = on_submit {
+                if !readonly.get_untracked() {
+                    ev.prevent_default();
+                    submit.run(());
+                    return;
+                }
+            }
+        }
         let count = items.with_untracked(Vec::len);
         if count == 0 {
             return;

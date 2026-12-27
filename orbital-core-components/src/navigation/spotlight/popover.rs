@@ -83,15 +83,32 @@ use super::types::{
 )]
 #[component]
 pub fn SpotlightPopover(
-    #[prop(optional, into)] class: MaybeProp<String>,
-    #[prop(optional)] position: PopoverPosition,
-    #[prop(optional, into)] size: Signal<PopoverSize>,
+    /// Extra CSS class names merged onto the root element.
+    #[prop(optional, into)]
+    class: MaybeProp<String>,
+    /// Where the surface sits relative to its anchor.
+    #[prop(optional)]
+    position: PopoverPosition,
+    /// Surface size.
+    #[prop(optional, into)]
+    size: Signal<PopoverSize>,
+    /// Element the popover anchors to.
     spotlight_trigger: SpotlightTrigger,
-    #[prop(optional)] spotlight_header: Option<SpotlightHeader>,
-    #[prop(optional)] spotlight_body: Option<SpotlightBody>,
-    #[prop(optional)] spotlight_media: Option<SpotlightMedia>,
-    #[prop(optional)] spotlight_actions: Option<SpotlightActions>,
-    #[prop(optional)] spotlight_footer: Option<SpotlightFooter>,
+    /// Optional header content.
+    #[prop(optional)]
+    spotlight_header: Option<SpotlightHeader>,
+    /// Optional body content.
+    #[prop(optional)]
+    spotlight_body: Option<SpotlightBody>,
+    /// Optional media shown with the body.
+    #[prop(optional)]
+    spotlight_media: Option<SpotlightMedia>,
+    /// Optional action buttons.
+    #[prop(optional)]
+    spotlight_actions: Option<SpotlightActions>,
+    /// Optional footer content.
+    #[prop(optional)]
+    spotlight_footer: Option<SpotlightFooter>,
 ) -> impl IntoView {
     inject_style("orbital-spotlight", spotlight_styles());
     inject_style("orbital-popover", popover_styles());

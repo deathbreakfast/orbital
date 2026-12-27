@@ -24,6 +24,7 @@ use crate::{
 /// # Examples
 ///
 /// ## Default
+/// A trigger that opens a menu, switching to a sheet layout on narrow screens.
 /// <!-- preview -->
 /// ```rust
 /// use crate::{AdaptiveMenu, AdaptiveMenuTrigger, Button, ButtonAppearance};

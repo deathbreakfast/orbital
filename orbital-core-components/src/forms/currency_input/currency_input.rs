@@ -190,6 +190,7 @@ fn reject_message(
 /// ```
 ///
 /// ## Disabled
+/// A disabled input keeps its formatted amount and ignores edits.
 /// <!-- preview -->
 /// ```rust,ignore
 /// use crate::{CurrencyInput, Field};

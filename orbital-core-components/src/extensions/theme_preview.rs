@@ -465,6 +465,7 @@ fn ThemeDesignerPreview() -> impl IntoView {
 /// ```
 ///
 /// ## Provider scope
+/// A provider scopes its theme to the content inside it.
 /// <!-- preview -->
 /// ```rust
 /// use orbital_theme::OrbitalThemeProvider;
