@@ -69,19 +69,25 @@ use super::injection::{SpotlightTourInjection, SpotlightTourState};
 #[component]
 pub fn SpotlightTour(
     /// Whether the surface is open.
-    #[prop(into)] open: OpenBind,
+    #[prop(into)]
+    open: OpenBind,
     /// Tour steps.
     children: Children,
     /// Extra CSS class names merged onto the root element.
-    #[prop(optional, into)] class: MaybeProp<String>,
+    #[prop(optional, into)]
+    class: MaybeProp<String>,
     /// Visual appearance of the surface.
-    #[prop(optional, into)] appearance: MaybeProp<PopoverAppearance>,
+    #[prop(optional, into)]
+    appearance: MaybeProp<PopoverAppearance>,
     /// Surface size.
-    #[prop(optional, into)] size: Signal<PopoverSize>,
+    #[prop(optional, into)]
+    size: Signal<PopoverSize>,
     /// Called when the user finishes the tour.
-    #[prop(optional)] on_finish: Option<Callback<()>>,
+    #[prop(optional)]
+    on_finish: Option<Callback<()>>,
     /// Backdrop drawn behind the surface.
-    #[prop(default = SpotlightBackdrop::tour_default())] backdrop: SpotlightBackdrop,
+    #[prop(default = SpotlightBackdrop::tour_default())]
+    backdrop: SpotlightBackdrop,
 ) -> impl IntoView {
     inject_style("orbital-spotlight", spotlight_styles());
     inject_style("orbital-popover", popover_styles());

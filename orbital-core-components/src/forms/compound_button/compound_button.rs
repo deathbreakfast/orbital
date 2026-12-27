@@ -78,19 +78,26 @@ use super::styles::compound_button_styles;
 #[component]
 pub fn CompoundButton(
     /// Extra CSS class names merged onto the root element.
-    #[prop(optional, into)] class: MaybeProp<String>,
+    #[prop(optional, into)]
+    class: MaybeProp<String>,
     /// Button appearance.
-    #[prop(optional, into)] appearance: Signal<ButtonAppearance>,
+    #[prop(optional, into)]
+    appearance: Signal<ButtonAppearance>,
     /// Button shape.
-    #[prop(optional, into)] shape: Signal<ButtonShape>,
+    #[prop(optional, into)]
+    shape: Signal<ButtonShape>,
     /// Button size.
-    #[prop(optional, into)] size: Signal<ButtonSize>,
+    #[prop(optional, into)]
+    size: Signal<ButtonSize>,
     /// Prevents interaction. Default `false`.
-    #[prop(optional, into)] disabled: Signal<bool>,
+    #[prop(optional, into)]
+    disabled: Signal<bool>,
     /// Keeps the button focusable while disabled. Default `false`.
-    #[prop(optional, into)] disabled_focusable: Signal<bool>,
+    #[prop(optional, into)]
+    disabled_focusable: Signal<bool>,
     /// Icon shown in the button.
-    #[prop(optional, into)] icon: MaybeProp<Icon>,
+    #[prop(optional, into)]
+    icon: MaybeProp<Icon>,
     /// Whether the icon leads or trails the two-line label block.
     #[prop(optional, into)]
     icon_position: Signal<CompoundButtonIconPosition>,
@@ -98,7 +105,8 @@ pub fn CompoundButton(
     #[prop(optional, into)]
     secondary_content: MaybeProp<String>,
     /// Called when the primary segment is clicked.
-    #[prop(optional)] on_click: Option<Callback<leptos::ev::MouseEvent>>,
+    #[prop(optional)]
+    on_click: Option<Callback<leptos::ev::MouseEvent>>,
     /// Tour steps.
     children: Children,
 ) -> impl IntoView {

@@ -111,31 +111,44 @@ use super::types::{
 #[component]
 pub fn SpotlightTip(
     /// Whether the surface is open.
-    #[prop(into)] open: OpenBind,
+    #[prop(into)]
+    open: OpenBind,
     /// Id of the element the tip points at; `None` shows nothing.
-    #[prop(into)] anchor_id: Signal<Option<String>>,
+    #[prop(into)]
+    anchor_id: Signal<Option<String>>,
     /// Extra CSS class names merged onto the root element.
-    #[prop(optional, into)] class: MaybeProp<String>,
+    #[prop(optional, into)]
+    class: MaybeProp<String>,
     /// Where the surface sits relative to its anchor.
-    #[prop(optional)] position: PopoverPosition,
+    #[prop(optional)]
+    position: PopoverPosition,
     /// Visual appearance of the surface.
-    #[prop(optional, into)] appearance: MaybeProp<PopoverAppearance>,
+    #[prop(optional, into)]
+    appearance: MaybeProp<PopoverAppearance>,
     /// Surface size.
-    #[prop(optional, into)] size: Signal<PopoverSize>,
+    #[prop(optional, into)]
+    size: Signal<PopoverSize>,
     /// Called with the new open state when the tip opens or closes.
-    #[prop(optional)] on_open_change: Option<Handler<bool>>,
+    #[prop(optional)]
+    on_open_change: Option<Handler<bool>>,
     /// Backdrop drawn behind the surface.
-    #[prop(optional, default = SpotlightBackdrop::None)] backdrop: SpotlightBackdrop,
+    #[prop(optional, default = SpotlightBackdrop::None)]
+    backdrop: SpotlightBackdrop,
     /// Optional header content.
-    #[prop(optional)] spotlight_header: Option<SpotlightHeader>,
+    #[prop(optional)]
+    spotlight_header: Option<SpotlightHeader>,
     /// Optional body content.
-    #[prop(optional)] spotlight_body: Option<SpotlightBody>,
+    #[prop(optional)]
+    spotlight_body: Option<SpotlightBody>,
     /// Optional media shown with the body.
-    #[prop(optional)] spotlight_media: Option<SpotlightMedia>,
+    #[prop(optional)]
+    spotlight_media: Option<SpotlightMedia>,
     /// Optional action buttons.
-    #[prop(optional)] spotlight_actions: Option<SpotlightActions>,
+    #[prop(optional)]
+    spotlight_actions: Option<SpotlightActions>,
     /// Optional footer content.
-    #[prop(optional)] spotlight_footer: Option<SpotlightFooter>,
+    #[prop(optional)]
+    spotlight_footer: Option<SpotlightFooter>,
 ) -> impl IntoView {
     inject_style("orbital-spotlight", spotlight_styles());
     inject_style("orbital-popover", popover_styles());

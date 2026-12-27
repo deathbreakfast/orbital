@@ -73,23 +73,32 @@ use super::types::ActionMenuItems;
 #[component]
 pub fn ActionMenuButton(
     /// Extra CSS class names merged onto the root element.
-    #[prop(optional, into)] class: MaybeProp<String>,
+    #[prop(optional, into)]
+    class: MaybeProp<String>,
     /// Button appearance.
-    #[prop(optional, into)] appearance: Signal<ButtonAppearance>,
+    #[prop(optional, into)]
+    appearance: Signal<ButtonAppearance>,
     /// Button shape.
-    #[prop(optional, into)] shape: Signal<ButtonShape>,
+    #[prop(optional, into)]
+    shape: Signal<ButtonShape>,
     /// Button size.
-    #[prop(optional, into)] size: Signal<ButtonSize>,
+    #[prop(optional, into)]
+    size: Signal<ButtonSize>,
     /// Prevents interaction. Default `false`.
-    #[prop(optional, into)] disabled: Signal<bool>,
+    #[prop(optional, into)]
+    disabled: Signal<bool>,
     /// Icon shown in the button.
-    #[prop(optional, into)] icon: MaybeProp<Icon>,
+    #[prop(optional, into)]
+    icon: MaybeProp<Icon>,
     /// Icon for the chevron segment. Defaults to a down caret.
-    #[prop(optional, into)] menu_icon: MaybeProp<Icon>,
+    #[prop(optional, into)]
+    menu_icon: MaybeProp<Icon>,
     /// Called when the primary segment is clicked.
-    #[prop(optional)] on_click: Option<Callback<leptos::ev::MouseEvent>>,
+    #[prop(optional)]
+    on_click: Option<Callback<leptos::ev::MouseEvent>>,
     /// Called with the value of the picked menu item.
-    #[prop(optional)] on_select: Option<Callback<String>>,
+    #[prop(optional)]
+    on_select: Option<Callback<String>>,
     /// Accessible name for the chevron menu button. Defaults to "More options".
     #[prop(optional, into)]
     menu_label: MaybeProp<String>,
