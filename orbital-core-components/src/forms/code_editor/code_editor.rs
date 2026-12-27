@@ -175,7 +175,7 @@ struct CompletionAnchor {
 ///             aria_label="Query"
 ///             on_submit=Callback::new(move |_| runs.update(|n| *n += 1))
 ///         />
-///         <p data-testid="code-editor-submit-count">{move || format!("Ran {} times", runs.get())}</p>
+///         <p data-testid="code-editor-submit-count">{move || format!("Runs: {}", runs.get())}</p>
 ///     </div>
 /// }
 /// ```
@@ -330,13 +330,13 @@ pub fn CodeEditor(
 
     let on_keydown = move |ev: ev::KeyboardEvent| {
         if ev.key() == "Enter" && (ev.ctrl_key() || ev.meta_key()) {
-            ev.prevent_default();
             if let Some(submit) = on_submit {
                 if !readonly.get_untracked() {
+                    ev.prevent_default();
                     submit.run(());
+                    return;
                 }
             }
-            return;
         }
         let count = items.with_untracked(Vec::len);
         if count == 0 {

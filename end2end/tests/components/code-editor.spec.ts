@@ -133,13 +133,13 @@ test.describe("code editor preview", () => {
     const box = editor(page, "code-editor-submit");
     await box.scrollIntoViewIfNeeded();
     const count = page.getByTestId("code-editor-submit-count");
-    await expect(count).toHaveText("Ran 0 times");
+    await expect(count).toHaveText("Runs: 0");
     const textarea = box.getByLabel("Query");
     await textarea.focus();
     await textarea.press("Enter");
-    await expect(count).toHaveText("Ran 0 times");
+    await expect(count).toHaveText("Runs: 0");
     await textarea.press("Control+Enter");
-    await expect(count).toHaveText("Ran 1 times");
+    await expect(count).toHaveText("Runs: 1");
   });
 
   test("CE-08: shows documented examples", async ({ page }) => {
