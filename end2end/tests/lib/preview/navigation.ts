@@ -115,28 +115,22 @@ export async function clickSchedulingCatalogLink(
   const nav = page.getByTestId("preview-catalog-nav");
   const destinationLink = nav.getByRole("link", { name: toLinkLabel, exact: true });
 
-  const schedulingSection = nav.getByRole("button", { name: "Scheduling", exact: true });
-  if ((await schedulingSection.count()) > 0) {
-    if ((await schedulingSection.getAttribute("aria-expanded")) !== "true") {
-      await schedulingSection.click();
-    }
-  }
-
-  for (let attempt = 0; attempt < 6; attempt += 1) {
-    if (await destinationLink.isVisible()) {
-      break;
-    }
-    for (const folder of ["Event Calendar", "Event Timeline", "Shared"]) {
+  // PreviewCatalogNav resets its open folders to the current route's ancestors in an effect
+  // that can land after the previous page is already visible, collapsing folders this helper
+  // just opened. Re-expand until the link is visible, then click it in the same tick with a DOM
+  // click so a late collapse cannot hide it between the check and the click.
+  await expect(async () => {
+    for (const folder of ["Scheduling", "Event Calendar", "Event Timeline", "Shared"]) {
       const folderButton = nav.getByRole("button", { name: folder, exact: true });
       if ((await folderButton.count()) > 0) {
-        if ((await folderButton.getAttribute("aria-expanded")) !== "true") {
-          await folderButton.click();
+        if ((await folderButton.getAttribute("aria-expanded", { timeout: 1_000 })) !== "true") {
+          await folderButton.evaluate((el) => (el as HTMLButtonElement).click());
         }
       }
     }
-  }
-
-  await destinationLink.click();
+    await expect(destinationLink).toBeVisible({ timeout: 1_000 });
+    await destinationLink.evaluate((el) => (el as HTMLAnchorElement).click());
+  }).toPass({ timeout: 20_000 });
 
   const toSlug = destinationTestId.replace(/-preview$/, "");
   await expect(page).toHaveURL(new RegExp(`/${toSlug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
