@@ -45,6 +45,73 @@ pub fn number_lines(text: &str, start: u32, end: u32) -> TextEdit {
     map_lines(text, start, end, |index| format!("{}. ", index + 1))
 }
 
+/// Toggle a `## ` heading prefix on every line the selection touches. When
+/// every touched line already has it, the prefix is removed.
+pub fn toggle_heading(text: &str, start: u32, end: u32) -> TextEdit {
+    const PREFIX: &str = "## ";
+    let (s, e) = byte_range(text, start, end);
+    let last = if e > s && text[..e].ends_with('\n') {
+        e - 1
+    } else {
+        e
+    };
+    let block_start = text[..s].rfind('\n').map_or(0, |i| i + 1);
+    let block_end = text[last..].find('\n').map_or(text.len(), |i| last + i);
+    let all_headed = text[block_start..block_end]
+        .split('\n')
+        .all(|line| line.starts_with(PREFIX));
+    if !all_headed {
+        return prefix_lines(text, start, end, PREFIX);
+    }
+    let block: Vec<&str> = text[block_start..block_end]
+        .split('\n')
+        .map(|line| &line[PREFIX.len()..])
+        .collect();
+    let removed = utf16_len(PREFIX) * block.len() as u32;
+    let new_text = format!(
+        "{}{}{}",
+        &text[..block_start],
+        block.join("\n"),
+        &text[block_end..]
+    );
+    let start_u = utf16_len(&text[..s]);
+    let end_u = utf16_len(&text[..e]);
+    let block_start_u = utf16_len(&text[..block_start]);
+    TextEdit {
+        text: new_text,
+        sel_start: start_u.saturating_sub(utf16_len(PREFIX)).max(block_start_u),
+        sel_end: end_u.saturating_sub(removed).max(block_start_u),
+    }
+}
+
+/// Wrap the selection's lines in a fenced code block. The fences sit on their
+/// own lines; an empty selection leaves the caret inside an empty block.
+pub fn code_block(text: &str, start: u32, end: u32) -> TextEdit {
+    let (s, e) = byte_range(text, start, end);
+    let lead = if s == 0 || text[..s].ends_with('\n') {
+        ""
+    } else {
+        "\n"
+    };
+    let trail = if e == text.len() || text[e..].starts_with('\n') {
+        ""
+    } else {
+        "\n"
+    };
+    let new_text = format!(
+        "{}{lead}```\n{}\n```{trail}{}",
+        &text[..s],
+        &text[s..e],
+        &text[e..]
+    );
+    let sel_start = utf16_len(&text[..s]) + utf16_len(lead) + 4;
+    TextEdit {
+        text: new_text,
+        sel_start,
+        sel_end: sel_start + utf16_len(&text[s..e]),
+    }
+}
+
 /// Replace the selection with `[selection](url)` and select `url` so the
 /// writer can type over it. An empty selection uses `link` as the text.
 pub fn insert_link(text: &str, start: u32, end: u32, url: &str) -> TextEdit {
@@ -319,6 +386,34 @@ mod tests {
     #[test]
     fn number_lines_counts_from_one_happy() {
         assert_eq!(number_lines("a\nb", 0, 3), edit("1. a\n2. b", 3, 9));
+    }
+
+    #[test]
+    fn toggle_heading_adds_then_removes_happy() {
+        let added = toggle_heading("Title", 0, 5);
+        assert_eq!(added.text, "## Title");
+        let removed = toggle_heading(&added.text, added.sel_start, added.sel_end);
+        assert_eq!(removed.text, "Title");
+        assert_eq!((removed.sel_start, removed.sel_end), (0, 5));
+    }
+
+    #[test]
+    fn toggle_heading_mixed_lines_prefixes_all_sad() {
+        assert_eq!(toggle_heading("## a\nb", 0, 7).text, "## ## a\n## b");
+    }
+
+    #[test]
+    fn code_block_wraps_selection_on_own_lines_happy() {
+        let edit = code_block("see x now", 4, 5);
+        assert_eq!(edit.text, "see \n```\nx\n```\n now");
+        assert_eq!((edit.sel_start, edit.sel_end), (9, 10));
+    }
+
+    #[test]
+    fn code_block_empty_text_puts_caret_inside_sad() {
+        let edit = code_block("", 0, 0);
+        assert_eq!(edit.text, "```\n\n```");
+        assert_eq!((edit.sel_start, edit.sel_end), (4, 4));
     }
 
     #[test]

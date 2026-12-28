@@ -1,7 +1,9 @@
 use icondata_core::Icon as IconData;
 use leptos::{ev, prelude::*};
 
-use super::edit_ops::{insert_link, number_lines, prefix_lines, wrap_selection, TextEdit};
+use super::edit_ops::{
+    code_block, insert_link, number_lines, prefix_lines, toggle_heading, wrap_selection, TextEdit,
+};
 
 use crate::{
     Button, ButtonAppearance, ButtonType, Divider, MenuButton, MenuItem, Toolbar, Tooltip,
@@ -15,19 +17,24 @@ pub(super) enum MarkdownAction {
     Bold,
     Italic,
     Strikethrough,
+    Code,
     Link,
     Image,
     Table,
+    Heading,
+    Quote,
+    CodeBlock,
     BulletedList,
     NumberedList,
     Mention,
 }
 
 impl MarkdownAction {
-    /// Toolbar groups in order: text style, inserts, lists, mention.
-    const GROUPS: [&'static [Self]; 4] = [
-        &[Self::Bold, Self::Italic, Self::Strikethrough],
+    /// Toolbar groups in order: text style, inserts, blocks, lists, mention.
+    const GROUPS: [&'static [Self]; 5] = [
+        &[Self::Bold, Self::Italic, Self::Strikethrough, Self::Code],
         &[Self::Link, Self::Image, Self::Table],
+        &[Self::Heading, Self::Quote, Self::CodeBlock],
         &[Self::BulletedList, Self::NumberedList],
         &[Self::Mention],
     ];
@@ -37,6 +44,10 @@ impl MarkdownAction {
             Self::Bold => "Bold",
             Self::Italic => "Italic",
             Self::Strikethrough => "Strikethrough",
+            Self::Code => "Inline code",
+            Self::Heading => "Heading",
+            Self::Quote => "Quote",
+            Self::CodeBlock => "Code block",
             Self::Link => "Insert link",
             Self::Image => "Insert image",
             Self::Table => "Insert table",
@@ -52,10 +63,12 @@ impl MarkdownAction {
             Self::Bold => Some(("B", false)),
             Self::Italic => Some(("I", false)),
             Self::Strikethrough => Some(("X", true)),
+            Self::Code => Some(("E", false)),
+            Self::Heading => Some(("H", true)),
             Self::Link => Some(("K", false)),
             Self::BulletedList => Some(("8", true)),
             Self::NumberedList => Some(("7", true)),
-            Self::Image | Self::Table | Self::Mention => None,
+            Self::Image | Self::Table | Self::Mention | Self::Quote | Self::CodeBlock => None,
         }
     }
 
@@ -104,6 +117,10 @@ impl MarkdownAction {
             Self::Bold => wrap_selection(text, start, end, "**"),
             Self::Italic => wrap_selection(text, start, end, "_"),
             Self::Strikethrough => wrap_selection(text, start, end, "~~"),
+            Self::Code => wrap_selection(text, start, end, "`"),
+            Self::Heading => toggle_heading(text, start, end),
+            Self::Quote => prefix_lines(text, start, end, "> "),
+            Self::CodeBlock => code_block(text, start, end),
             Self::Link => insert_link(text, start, end, LINK_PLACEHOLDER_URL),
             Self::BulletedList => prefix_lines(text, start, end, "- "),
             Self::NumberedList => number_lines(text, start, end),
@@ -116,6 +133,10 @@ impl MarkdownAction {
             Self::Bold => icondata::AiBoldOutlined,
             Self::Italic => icondata::AiItalicOutlined,
             Self::Strikethrough => icondata::AiStrikethroughOutlined,
+            Self::Code => icondata::AiCodeOutlined,
+            Self::Heading => icondata::LuHeading,
+            Self::Quote => icondata::LuQuote,
+            Self::CodeBlock => icondata::LuCode,
             Self::Link => icondata::AiLinkOutlined,
             Self::Image => icondata::AiPictureOutlined,
             Self::Table => icondata::AiTableOutlined,
@@ -135,6 +156,10 @@ impl MarkdownAction {
             Self::Bold => "bold",
             Self::Italic => "italic",
             Self::Strikethrough => "strikethrough",
+            Self::Code => "code",
+            Self::Heading => "heading",
+            Self::Quote => "quote",
+            Self::CodeBlock => "code-block",
             Self::Link => "link",
             Self::Image => "image",
             Self::Table => "table",
@@ -152,7 +177,7 @@ impl MarkdownAction {
     }
 }
 
-/// Icon buttons above the Write panel, in four groups. Pressing a button
+/// Icon buttons above the Write panel, in five groups. Pressing a button
 /// doesn't take focus, so the textarea keeps its caret and selection. Below
 /// 520px of editor width only Bold, Italic, Link and @ stay; the rest move
 /// into a More menu (the editor sets `orbital-markdown-editor--compact`).
@@ -324,6 +349,17 @@ mod tests {
             MarkdownAction::Strikethrough.edit("x", 0, 1).unwrap().text,
             "~~x~~"
         );
+        assert_eq!(MarkdownAction::Code.edit("x", 0, 1).unwrap().text, "`x`");
+        assert_eq!(MarkdownAction::Quote.edit("x", 0, 1).unwrap().text, "> x");
+        assert_eq!(
+            MarkdownAction::Heading.edit("x", 0, 1).unwrap().text,
+            "## x"
+        );
+        assert!(MarkdownAction::CodeBlock
+            .edit("x", 0, 1)
+            .unwrap()
+            .text
+            .contains("```"));
         assert!(MarkdownAction::Image.edit("hi", 0, 2).is_none());
         assert!(MarkdownAction::Table.edit("hi", 0, 2).is_none());
         assert!(MarkdownAction::Mention.edit("hi", 0, 2).is_none());
