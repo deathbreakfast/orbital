@@ -1,4 +1,4 @@
-use leptos::prelude::*;
+use leptos::{either::Either, prelude::*};
 use orbital_base_components::{BaseSpinner, SpinnerSize};
 use orbital_macros::component_doc;
 use orbital_style::inject_style;
@@ -127,9 +127,16 @@ pub fn Spinner(
 ) -> impl IntoView {
     inject_style("orbital-spinner", spinner_styles());
 
-    view! {
-        <BaseSpinner class=class label=label size=size>
-            {children.map(|c| c())}
-        </BaseSpinner>
+    // `BaseSpinner` treats any children as a label, so pass them only when given;
+    // otherwise a `label` spinner would render two label spans with the same id.
+    match children {
+        Some(children) => Either::Left(view! {
+            <BaseSpinner class=class label=label size=size>
+                {children()}
+            </BaseSpinner>
+        }),
+        None => Either::Right(view! {
+            <BaseSpinner class=class label=label size=size />
+        }),
     }
 }

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import { openComponentPreview, expectPreviewVariants } from "../lib/preview/navigation";
 test.describe("tag primitive preview", () => {
   test("TG-01: default tag renders label text", async ({ page }) => {
@@ -76,5 +77,22 @@ test.describe("tag primitive preview", () => {
     await expect(
       page.getByTestId("tag-dismiss-label").getByRole("button", { name: "Unlink Design", exact: true }),
     ).toBeVisible();
+  });
+
+  test("TG-09: hydrated dismiss button labelledby ids resolve", async ({ page }) => {
+    await openComponentPreview(page, "tag");
+    await expectPreviewVariants(page, ["tag-dismissible"]);
+    const host = page.getByTestId("tag-dismissible");
+    const dismiss = host.locator(".orbital-tag__dismiss");
+    const labelledby = await dismiss.getAttribute("aria-labelledby");
+    expect(labelledby).toBeTruthy();
+    for (const id of labelledby!.split(" ")) {
+      await expect(host.locator(`[id="${id}"]`)).toHaveCount(1);
+    }
+    const results = await new AxeBuilder({ page })
+      .include("[data-testid='tag-dismissible']")
+      .withRules(["button-name"])
+      .analyze();
+    expect(results.violations).toEqual([]);
   });
 });

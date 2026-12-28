@@ -35,13 +35,22 @@ pub fn BaseSpinner(
     #[prop(optional, into)] size: Signal<SpinnerSize>,
     #[prop(optional)] children: Option<Children>,
 ) -> impl IntoView {
-    let id = StoredValue::new(uuid::Uuid::new_v4().to_string());
+    // A random id differs between the server render and hydration, and hydration keeps
+    // the server's static `id`. Pick it on the client; the label `id` and
+    // `aria-labelledby` both read this signal, so they always agree.
+    let id = RwSignal::new(None::<String>);
+    Effect::new(move |_| {
+        id.set(Some(format!(
+            "orbital-spinner-label-{}",
+            crate::new_field_id()
+        )));
+    });
     let spinner_label = label;
     let children_flag = children.is_some();
     let labelledby = move || {
         spinner_label.with(|label| {
             if label.is_some() || children_flag {
-                Some(id.get_value())
+                id.get()
             } else {
                 None
             }
@@ -69,10 +78,10 @@ pub fn BaseSpinner(
                 <span class="orbital-spinner__spinner-tail"></span>
             </span>
             {label.get().map(|text| view! {
-                <span class="orbital-spinner__label" id=id.get_value()>{text}</span>
+                <span class="orbital-spinner__label" id=move || id.get()>{text}</span>
             })}
             {children.map(|children| view! {
-                <span class="orbital-spinner__label" id=id.get_value()>{children()}</span>
+                <span class="orbital-spinner__label" id=move || id.get()>{children()}</span>
             })}
         </div>
     }
