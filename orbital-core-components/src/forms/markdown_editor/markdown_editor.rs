@@ -49,9 +49,10 @@ const PREVIEW_TAB: &str = "preview";
 ///
 /// Toolbar buttons act on the current selection, leave the result selected, and keep focus in the
 /// textarea. Shortcuts: Ctrl/Cmd+B bold, Ctrl/Cmd+I italic, Ctrl/Cmd+Shift+X strikethrough,
-/// Ctrl/Cmd+K link, Ctrl/Cmd+Shift+8 bulleted list and Ctrl/Cmd+Shift+7 numbered list; each
-/// button's tooltip names its shortcut. Below 520px of width the toolbar keeps Bold, Italic, Link
-/// and @, and the rest move into a More menu. In the @ list, ArrowUp and ArrowDown move, Enter or
+/// Ctrl/Cmd+E inline code, Ctrl/Cmd+Shift+H heading, Ctrl/Cmd+K link, Ctrl/Cmd+Shift+8 bulleted
+/// list and Ctrl/Cmd+Shift+7 numbered list; each button's tooltip names its shortcut. The toolbar
+/// also has Quote and Code block. Below 520px of width it keeps Bold, Italic, Link and @, and the
+/// rest move into a More menu. In the @ list, ArrowUp and ArrowDown move, Enter or
 /// Tab picks and Escape closes. The height grip is a focusable separator named "Resize editor
 /// height": ArrowUp and ArrowDown change the height by a line (five with Shift), Home and End go
 /// to `rows` and the maximum, and Enter (or a double-click) fits the text again. A dragged height

@@ -7,9 +7,13 @@ const TOOLBAR_NAMES = [
   "Bold",
   "Italic",
   "Strikethrough",
+  "Inline code",
   "Insert link",
   "Insert image",
   "Insert table",
+  "Heading",
+  "Quote",
+  "Code block",
   "Bulleted list",
   "Numbered list",
 ];
@@ -429,6 +433,38 @@ test.describe("markdown editor preview", () => {
     await root.getByRole("button", { name: "More" }).click();
     await page.getByRole("menuitem", { name: "Strikethrough" }).click();
     await expect(textarea).toHaveValue("~~old~~");
+    await expect(root.getByRole("button", { name: "Code block", exact: true })).toBeHidden();
+  });
+
+  test("ME-22: inline code, heading, quote and code block buttons write Markdown", async ({
+    page,
+  }) => {
+    await openComponentPreview(page, "markdown-editor");
+    const root = editor(page);
+    const textarea = root.locator("textarea");
+    const press = (name: string) => root.getByRole("button", { name, exact: true }).click();
+
+    await textarea.fill("cargo");
+    await select(textarea, 0, 5);
+    await press("Inline code");
+    await expect(textarea).toHaveValue("`cargo`");
+
+    await textarea.fill("Plan");
+    await select(textarea, 0, 4);
+    await press("Heading");
+    await expect(textarea).toHaveValue("## Plan");
+    await select(textarea, 0, 7);
+    await press("Heading");
+    await expect(textarea).toHaveValue("Plan");
+
+    await select(textarea, 0, 4);
+    await press("Quote");
+    await expect(textarea).toHaveValue("> Plan");
+
+    await textarea.fill("let x = 1;");
+    await select(textarea, 0, 10);
+    await press("Code block");
+    await expect(textarea).toHaveValue("```\nlet x = 1;\n```");
   });
 
   test("ME-A1: axe clean in dark and light at 390px and desktop", async ({ page }) => {
